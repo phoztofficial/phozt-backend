@@ -4,7 +4,6 @@ import bcrypt from 'bcrypt';
 import VendorGroup from '../../model/vendorGroupModel.js';
 import Vendor from '../../model/vendorAuthModel.js';
 import Lead from '../../model/publicLeadModel.js';
-import { sendWhatsappMessage } from '../../utils/sendWhatsapp.js';
 import Admin from '../../model/adminModel.js';
 import { sendEmail } from '../../utils/sendEmail.js';
 import { otpStore } from '../../utils/otpStore.js';
