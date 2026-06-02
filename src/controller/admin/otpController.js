@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { SNSClient, PublishCommand } from '@aws-sdk/client-sns';
 import Otp from '../../model/otpModel.js';
 import PublicLead from '../../model/publicLeadModel.js';
+import { sendWhatsAppOTP } from '../../utils/sendWhatsapp.js';
 
 // Initialize SNS client
 const snsClient = new SNSClient({
@@ -54,53 +55,30 @@ export const sendOTP = async (req, res) => {
       await Otp.create({ phoneNumber, otp, expiresAt });
     }
 
-    // Format phone number for SNS
-    const formattedPhoneNumber = '+91' + phoneNumber;
-    const message = `Your verification code is: ${otp}. Valid for 10 minutes.`;
+   const whatsappResponse = await sendWhatsAppOTP({
+  phoneNumber,
+  otp,
+  action: 'Verify Contact',
+});
 
-    const params = {
-      Message: message,
-      PhoneNumber: formattedPhoneNumber,
-      MessageAttributes: {
-        'AWS.SNS.SMS.SenderID': {
-          DataType: 'String',
-          StringValue: 'VERIFY',
-        },
-        'AWS.SNS.SMS.SMSType': {
-          DataType: 'String',
-          StringValue: 'Transactional',
-        },
-      },
-    };
+if (!whatsappResponse.success) {
+  return res.status(500).json({
+    success: false,
+    message: 'Failed to send WhatsApp OTP',
+    error: whatsappResponse.error,
+  });
+}
 
-    try {
-      const command = new PublishCommand(params);
-      const response = await snsClient.send(command);
-
-      return res.status(200).json({
-        success: true,
-        message: 'OTP sent successfully',
-        data: {
-          messageId: response.MessageId,
-          otp: process.env.NODE_ENV === 'development' ? otp : undefined,
-        },
-      });
-    } catch (snsError) {
-      console.error('SNS Error:', snsError);
-
-      if (process.env.NODE_ENV === 'development') {
-        return res.status(200).json({
-          success: true,
-          message: 'OTP generated (SMS sending failed in dev mode)',
-          data: { otp, note: 'Development only' },
-        });
-      }
-
-      return res.status(500).json({
-        success: false,
-        message: 'Failed to send SMS',
-      });
-    }
+return res.status(200).json({
+  success: true,
+  message: 'OTP sent successfully on WhatsApp',
+  data: {
+    otp:
+      process.env.NODE_ENV === 'development'
+        ? otp
+        : undefined,
+  },
+});
   } catch (error) {
     console.error('Send OTP Error:', error);
     return res.status(500).json({
@@ -147,40 +125,30 @@ export const resendOTP = async (req, res) => {
     otpRecord.verified = false;
     await otpRecord.save();
 
-    const formattedPhoneNumber = '+91' + phoneNumber;
-    const message = `Your new verification code is: ${newOtp}. Valid for 10 minutes.`;
+   const whatsappResponse = await sendWhatsAppOTP({
+  phoneNumber,
+  otp: newOtp,
+  action: 'Verify Contact',
+});
 
-    const params = {
-      Message: message,
-      PhoneNumber: formattedPhoneNumber,
-      MessageAttributes: {
-        'AWS.SNS.SMS.SenderID': { DataType: 'String', StringValue: 'VERIFY' },
-        'AWS.SNS.SMS.SMSType': { DataType: 'String', StringValue: 'Transactional' },
-      },
-    };
+if (!whatsappResponse.success) {
+  return res.status(500).json({
+    success: false,
+    message: 'Failed to resend OTP',
+    error: whatsappResponse.error,
+  });
+}
 
-    try {
-      const command = new PublishCommand(params);
-      const response = await snsClient.send(command);
-
-      return res.status(200).json({
-        success: true,
-        message: 'OTP resent successfully',
-        data: {
-          messageId: response.MessageId,
-          otp: process.env.NODE_ENV === 'development' ? newOtp : undefined,
-        },
-      });
-    } catch (snsError) {
-      if (process.env.NODE_ENV === 'development') {
-        return res.status(200).json({
-          success: true,
-          message: 'OTP regenerated (SMS failed in dev mode)',
-          data: { otp: newOtp, note: 'Development only' },
-        });
-      }
-      return res.status(500).json({ success: false, message: 'Failed to resend SMS' });
-    }
+return res.status(200).json({
+  success: true,
+  message: 'OTP resent successfully',
+  data: {
+    otp:
+      process.env.NODE_ENV === 'development'
+        ? newOtp
+        : undefined,
+  },
+});
   } catch (error) {
     console.error('Resend OTP Error:', error);
     return res.status(500).json({ success: false, message: 'Internal server error' });

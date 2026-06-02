@@ -1,5 +1,6 @@
 import Twilio from "twilio";
 import dotenv from "dotenv";
+import axios from "axios";
 dotenv.config();
 
 const client = Twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
@@ -16,5 +17,77 @@ export const sendWhatsappMessage = async (toNumber, message) => {
   } catch (error) {
     console.error("WhatsApp send error:", error.message);
     throw error;
+  }
+};
+
+export const sendWhatsAppOTP = async ({
+  phoneNumber,
+  otp,
+  action = 'Login',
+}) => {
+  try {
+    const response = await axios.post(
+      `https://graph.facebook.com/v23.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
+      {
+        messaging_product: 'whatsapp',
+        to: `91${phoneNumber}`,
+        type: 'template',
+        template: {
+          name: process.env.WHATSAPP_TEMPLATE_NAME,
+          language: {
+            code: process.env.WHATSAPP_TEMPLATE_LANGUAGE,
+          },
+          components: [
+            {
+              type: 'body',
+              parameters: [
+                {
+                  type: 'text',
+                  text: otp,
+                },
+                {
+                  type: 'text',
+                  text: action,
+                },
+              ],
+            },
+
+            // URL button parameter
+            {
+              type: 'button',
+              sub_type: 'url',
+              index: '0',
+              parameters: [
+                {
+                  type: 'text',
+                  text: otp,
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
+          'Content-Type': 'application/json',
+        },
+      }
+    );
+
+    return {
+      success: true,
+      data: response.data,
+    };
+  } catch (error) {
+    console.error(
+      'WhatsApp Error:',
+      error?.response?.data || error.message
+    );
+
+    return {
+      success: false,
+      error: error?.response?.data || error.message,
+    };
   }
 };
