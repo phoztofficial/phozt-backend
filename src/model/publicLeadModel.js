@@ -4,10 +4,10 @@ const publicLeadSchema = new mongoose.Schema(
   {
     name: { type: String, required: true },
     contact: { type: String, required: true },
-    email: { type: String, required: true },
-    address: { type: String, required: true },
-    requirementDetails: { type: String, required: true },
-    eventBudget: { type: String, required: true },
+    email: { type: String, default: '' },
+    address: { type: String, default: '' },
+    requirementDetails: { type: String, default: '' },
+    eventBudget: { type: String, default: '' },
 
     // Make service fields optional
     serviceId: {

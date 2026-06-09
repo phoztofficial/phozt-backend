@@ -22,17 +22,17 @@ export const createPublicLead = async (req, res) => {
       isVerified,
     } = req.body;
 
-    // Basic validation - only check essential fields
-    if (!name || !contact || !email || !requirementDetails || !eventBudget) {
+    // Basic validation - only name and WhatsApp number are required.
+    if (!name || !contact) {
       return res.status(400).json({
         success: false,
-        message: 'Name, contact, email, requirement details, and event budget are required fields',
+        message: 'Name and WhatsApp number are required',
       });
     }
 
-    // Validate email format
+    // Validate email format only when provided.
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-    if (!emailRegex.test(email)) {
+    if (email && !emailRegex.test(email)) {
       return res.status(400).json({
         success: false,
         message: 'Please provide a valid email address',
@@ -44,7 +44,7 @@ export const createPublicLead = async (req, res) => {
     if (!phoneRegex.test(contact)) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide a valid 10-digit mobile number',
+        message: 'Please provide a valid 10-digit WhatsApp number',
       });
     }
 
@@ -108,12 +108,12 @@ export const createPublicLead = async (req, res) => {
 
     // Create the lead
     const lead = new PublicLead({
-      name,
+      name: name.trim(),
       contact,
-      email,
+      email: email || '',
       address: address || '',
-      requirementDetails,
-      eventBudget,
+      requirementDetails: requirementDetails || '',
+      eventBudget: eventBudget || '',
       serviceId,
       serviceName: finalServiceName, // Use the determined service name
       city,

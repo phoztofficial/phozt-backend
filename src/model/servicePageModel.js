@@ -244,6 +244,52 @@ const ServicePageSchema = new mongoose.Schema(
         default: 1
       }
     },
+
+    /* =====================
+       TAB 10: PRICING PACKAGES
+    ====================== */
+    pricingPackages: {
+      sectionTitle: {
+        type: String,
+        default: ""
+      },
+      description: {
+        type: String,
+        default: ""
+      },
+      packages: [
+        {
+          title: {
+            type: String,
+            default: ""
+          },
+          subtitle: {
+            type: String,
+            default: ""
+          },
+          priceRange: {
+            type: String,
+            default: ""
+          },
+          buttonText: {
+            type: String,
+            default: "BOOK NOW"
+          },
+          rows: [
+            {
+              label: {
+                type: String,
+                default: ""
+              },
+              values: {
+                type: [String],
+                default: []
+              }
+            }
+          ]
+        }
+      ]
+    },
     
     /* =====================
        ADDED: Content last updated

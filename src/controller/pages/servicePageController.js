@@ -33,6 +33,31 @@ const normalizeRatingSchema = (ratingSchema = {}, defaults = {}) => ({
   worstRating: clampNumber(ratingSchema?.worstRating, 1, 5, 1),
 });
 
+const normalizePricingPackages = (pricingPackages = {}) => ({
+  sectionTitle: pricingPackages?.sectionTitle?.trim() || '',
+  description: pricingPackages?.description?.trim() || '',
+  packages: Array.isArray(pricingPackages?.packages)
+    ? pricingPackages.packages
+      .map((pkg) => ({
+        title: pkg?.title?.trim() || '',
+        subtitle: pkg?.subtitle?.trim() || '',
+        priceRange: pkg?.priceRange?.trim() || '',
+        buttonText: pkg?.buttonText?.trim() || 'BOOK NOW',
+        rows: Array.isArray(pkg?.rows)
+          ? pkg.rows
+            .map((row) => ({
+              label: row?.label?.trim() || '',
+              values: Array.isArray(row?.values)
+                ? row.values.map((value) => value?.trim()).filter(Boolean)
+                : [],
+            }))
+            .filter((row) => row.label || row.values.length > 0)
+          : [],
+      }))
+      .filter((pkg) => pkg.title || pkg.subtitle || pkg.priceRange || pkg.rows.length > 0)
+    : [],
+});
+
 /**
  * @desc    Create a new service page
  * @route   POST /api/servicepages
@@ -128,7 +153,8 @@ export const createServicePage = async (req, res) => {
       reviews = [],
       topSearches = [],
       faqs = [],
-      ratingSchema = {}
+      ratingSchema = {},
+      pricingPackages = {}
     } = data;
 
     console.log('Content data received:', JSON.stringify(content, null, 2));
@@ -426,7 +452,8 @@ export const createServicePage = async (req, res) => {
       ratingSchema: normalizeRatingSchema(ratingSchema, {
         itemName: basicInfo?.pageTitle?.trim() || '',
         description: seo?.metaDescription?.trim() || basicInfo?.h1Description?.trim() || '',
-      })
+      }),
+      pricingPackages: normalizePricingPackages(pricingPackages)
     });
 
     console.log('\nSaving service page to database...');
@@ -574,6 +601,9 @@ export const getServicePageByBasicInfoSlug = async (req, res) => {
 
       // Rating Schema
       ratingSchema: servicePage.ratingSchema || {},
+
+      // Pricing Packages
+      pricingPackages: servicePage.pricingPackages || {},
 
       // Metadata
       metadata: {
@@ -971,6 +1001,9 @@ export const getServicePageByLocation = async (req, res) => {
       // Rating Schema
       ratingSchema: servicePage.ratingSchema || {},
 
+      // Pricing Packages
+      pricingPackages: servicePage.pricingPackages || {},
+
       // Metadata
       metadata: {
         id: servicePage._id,
@@ -1128,8 +1161,14 @@ export const updateServicePage = async (req, res) => {
       reviews = existingServicePage.reviews,
       topSearches = existingServicePage.topSearches,
       faqs = existingServicePage.faqs,
-      ratingSchema = existingServicePage.ratingSchema
+      ratingSchema = existingServicePage.ratingSchema,
+      pricingPackages = existingServicePage.pricingPackages
     } = data;
+
+    console.log("===============")
+    console.log(pricingPackages)
+    console.log("===============")
+
 
     console.log('Content data for update:', JSON.stringify(content, null, 2));
     console.log('OtherVendors data for update:', JSON.stringify(otherVendors, null, 2));
@@ -1506,13 +1545,27 @@ export const updateServicePage = async (req, res) => {
       });
     }
 
+    if (pricingPackages !== undefined) {
+      updateData.pricingPackages = normalizePricingPackages(pricingPackages);
+    }
+
     console.log('\nUpdate data to be applied:', JSON.stringify(updateData, null, 2));
 
-    const updatedServicePage = await ServicePage.findByIdAndUpdate(
-      id,
-      updateData,
-      { new: true, runValidators: true }
-    );
+    existingServicePage.set(updateData);
+    if (updateData.pricingPackages !== undefined) {
+      existingServicePage.markModified('pricingPackages');
+    }
+    if (updateData.otherVendors !== undefined) {
+      existingServicePage.markModified('otherVendors');
+    }
+    if (updateData.reviews !== undefined) {
+      existingServicePage.markModified('reviews');
+    }
+    if (updateData.faqs !== undefined) {
+      existingServicePage.markModified('faqs');
+    }
+
+    const updatedServicePage = await existingServicePage.save();
 
     console.log('Service page updated successfully:', updatedServicePage._id);
     console.log('Updated otherVendors count:', updatedServicePage.otherVendors?.length || 0);
