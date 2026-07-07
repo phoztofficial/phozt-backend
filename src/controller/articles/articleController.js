@@ -1,6 +1,7 @@
 import Article from '../../model/articleModel.js';
 import { uploadImageToCloudinary } from '../../config/cloudinaryUpload.js';
 import ArticleView from '../../model/articleViewModel.js';
+import mongoose from 'mongoose';
 
 //Create
 export const createArticle = async (req, res) => {
@@ -69,7 +70,7 @@ export const getAllArticles = async (req, res) => {
   try {
     const articles = await Article.find()
       .populate('city', 'cityName')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1, _id: -1 });
 
     res.status(200).json({
       success: true,
@@ -78,6 +79,61 @@ export const getAllArticles = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
+  }
+};
+
+// Public listing: only published articles, filtered and sorted on the server.
+export const getPublicArticles = async (req, res) => {
+  try {
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    const { city, pageCategory, pageVisibility, limit = 30 } = req.query;
+    const filter = { status: 'published' };
+
+    if (city) {
+      if (!mongoose.Types.ObjectId.isValid(city)) {
+        return res.status(400).json({ success: false, message: 'Invalid city ID' });
+      }
+      filter.city = city;
+    }
+    if (pageCategory) filter.pageCategory = pageCategory;
+    if (pageVisibility) filter.pageVisibility = pageVisibility;
+
+    const safeLimit = Math.min(Math.max(Number.parseInt(limit, 10) || 30, 1), 100);
+    const articles = await Article.find(filter)
+      .populate('city', 'cityName')
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(safeLimit)
+      .lean();
+
+    res.status(200).json({
+      success: true,
+      count: articles.length,
+      articles,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const getPublicArticle = async (req, res) => {
+  try {
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid article ID' });
+    }
+
+    const article = await Article.findOne({
+      _id: req.params.id,
+      status: 'published',
+    }).populate('city', 'cityName');
+
+    if (!article) {
+      return res.status(404).json({ success: false, message: 'Article not found' });
+    }
+
+    res.status(200).json({ success: true, article });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 
@@ -146,10 +202,22 @@ export const updateArticle = async (req, res) => {
 //Delete
 export const deleteArticle = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid article ID' });
+    }
+
     const article = await Article.findByIdAndDelete(req.params.id);
 
     if (!article) {
       return res.status(404).json({ message: 'Article not found' });
+    }
+
+    try {
+      await ArticleView.deleteMany({ article: article._id });
+    } catch (cleanupError) {
+      // The article is already deleted; stale analytics must not turn the
+      // successful primary operation into a misleading failure response.
+      console.error('Article view cleanup error:', cleanupError);
     }
 
     res.status(200).json({

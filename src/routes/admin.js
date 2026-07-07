@@ -140,6 +140,7 @@ router.get('/articles/count/published', adminAuth, getPublishedArticleCount);
 router.get('/articles/count/pending', adminAuth, getPendingArticleCount);
 router.get('/articles/total-views', getTotalViews);
 router.get('/articles', getAllArticles);
+router.get('/articles/:id', adminAuth, getSingleArticle);
 router.get('/:id', getSingleArticle);
 router.put(
   '/articles/:id',

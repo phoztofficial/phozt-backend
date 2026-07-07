@@ -56,8 +56,8 @@ import {
 const router = express.Router();
 
 const MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024;
-const MAX_PAGE_UPLOAD_FILES = 30;
-const MAX_VENDOR_PORTFOLIO_IMAGES = 20;
+const MAX_PAGE_UPLOAD_FILES = 250;
+const MAX_VENDOR_PORTFOLIO_IMAGES = 50;
 
 // Configure multer for memory storage. A fresh instance is created per request
 // so portfolio counts cannot leak between concurrent uploads.

@@ -1,6 +1,7 @@
 import ServicePage from '../../model/servicePageModel.js';
 import City from '../../model/cityModel.js';
 import { uploadImageToCloudinary } from '../../config/cloudinaryUpload.js';
+import mongoose from 'mongoose';
 
 const clampNumber = (value, min, max, fallback = null) => {
   if (value === '' || value === null || value === undefined) return fallback;
@@ -432,7 +433,7 @@ export const createServicePage = async (req, res) => {
           ? internalLinks.linkPairs.map(pair => ({
             blockName: pair.blockName?.trim() || '',
             linkUrl: pair.linkUrl?.trim() || ''
-          })).filter(pair => pair.blockName || pair.linkUrl)
+          })).filter(pair => pair.blockName && pair.linkUrl)
           : []
       },
       otherVendors: processedOtherVendors,
@@ -669,6 +670,7 @@ export const getServicePageByBasicInfoSlug = async (req, res) => {
 
 export const getAllServicePages = async (req, res) => {
   try {
+    res.setHeader('Cache-Control', 'no-store');
     const {
       page = 1,
       limit = 10,
@@ -1468,7 +1470,7 @@ export const updateServicePage = async (req, res) => {
           ? internalLinks.linkPairs.map(pair => ({
             blockName: pair.blockName?.trim() || '',
             linkUrl: pair.linkUrl?.trim() || ''
-          })).filter(pair => pair.blockName || pair.linkUrl)
+          })).filter(pair => pair.blockName && pair.linkUrl)
           : []
       };
     }
@@ -1664,6 +1666,13 @@ export const updateServicePageStatus = async (req, res) => {
 export const deleteServicePage = async (req, res) => {
   try {
     const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid service page ID'
+      });
+    }
 
     const deletedServicePage = await ServicePage.findByIdAndDelete(id);
 

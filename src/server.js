@@ -11,7 +11,7 @@ import footerRoutes from './routes/footer.js';
 import citiesRoutes from './routes/cities.js';
 import pagesRoutes from './routes/pages.js';
 import publicRoutes from './routes/publicLeads.js';
-import articleRoutes from './routes/admin.js'
+import articleRoutes from './routes/articles.js';
 import sitemapRouter from "./routes/sitemap.js";
 
 
@@ -32,6 +32,9 @@ app.use((req, res, next) => {
   if (req.method === 'GET' || req.method === 'HEAD') {
     if (/\.(js|css|png|jpg|jpeg|gif|webp|avif|svg|ico|woff2?)$/i.test(req.path)) {
       res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    } else if (req.headers.authorization || req.path.startsWith('/api/admin/')) {
+      // Admin data must always reflect mutations such as deletes immediately.
+      res.setHeader('Cache-Control', 'no-store');
     } else if (req.path.startsWith('/api/')) {
       // Keep API behavior same while allowing short revalidation for repeat visits.
       res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
