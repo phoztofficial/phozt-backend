@@ -618,7 +618,8 @@ export const getCitiesByStatus = async (req, res) => {
 
 // Get active cities only (for dropdowns, forms, etc.)
 export const getActiveCities = async (req, res) => {
-  try {
+     console.log("🔵 getActiveCities HIT", new Date().toISOString());
+     try {
     const requiredCities = [
       "Mumbai",
       "Delhi NCR",

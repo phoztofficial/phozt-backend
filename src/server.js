@@ -4,6 +4,8 @@ import dotenv from "dotenv";
 import mongoose from "mongoose";
 import cors from "cors";
 import compression from "compression";
+import faqRoutes from "./routes/faq.js";
+import reviewRoutes from "./routes/reviews.js";
 
 import adminRoutes from "./routes/admin.js";
 import vendorRoutes from "./routes/vendor.js";
@@ -18,7 +20,6 @@ import sitemapRouter from "./routes/sitemap.js";
 import courseRoutes from "./routes/course.js";
 import mentorRoutes from "./routes/mentor.js";
 
-
 dotenv.config();
 
 const app = express();
@@ -30,13 +31,11 @@ app.use(
   cors({
     origin: [
       "http://localhost:3000",
-      "http://127.0.0.1:3000",
-      "http://localhost:3001",
-      "http://127.0.0.1:3001",
       "http://localhost:5173",
-      "http://127.0.0.1:5173",
       "http://localhost:5174",
-      "http://127.0.0.1:5174",
+
+      "https://phozt.com",
+      "https://www.phozt.com",
     ],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
@@ -73,10 +72,7 @@ app.use((req, res, next) => {
 app.use((req, res, next) => {
   if (req.method === "GET" || req.method === "HEAD") {
     if (/\.(js|css|png|jpg|jpeg|gif|webp|avif|svg|ico|woff2?)$/i.test(req.path)) {
-      res.setHeader(
-        "Cache-Control",
-        "public, max-age=31536000, immutable"
-      );
+      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
     } else if (
       req.headers.authorization ||
       req.path.startsWith("/api/admin/")
@@ -108,6 +104,8 @@ app.use("/api/articles", articleRoutes);
 app.use("/api", sitemapRouter);
 app.use("/api/course", courseRoutes);
 app.use("/api/mentor", mentorRoutes);
+app.use("/api/faq", faqRoutes);
+app.use("/api/reviews", reviewRoutes);
 
 /* ============================
    Test Route
@@ -117,23 +115,35 @@ app.get("/", (req, res) => {
 });
 
 /* ============================
-   MongoDB
+   Process-level safety nets
 ============================ */
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => console.log("✅ MongoDB connected"))
-  .catch((err) => console.error("❌ MongoDB Error:", err));
+process.on("uncaughtException", (error) => {
+  console.error("UNCAUGHT EXCEPTION:", error);
+});
+
+process.on("unhandledRejection", (error) => {
+  console.error("UNHANDLED REJECTION:", error);
+});
 
 /* ============================
-   Start Server
+   MongoDB + Server Start
+   (server only starts accepting traffic
+    once MongoDB is actually connected —
+    prevents requests from hanging forever
+    on a buffered/pending connection)
 ============================ */
 const PORT = process.env.PORT || 5000;
-process.on("uncaughtException",(error)=>{
- console.error("UNCAUGHT EXCEPTION:",error);
-});
 
-
-process.on("unhandledRejection",(error)=>{
- console.error("UNHANDLED REJECTION:",error);
-});
-app.listen(PORT, () => console.log(`Server running on ${PORT}`));
+mongoose
+  .connect(process.env.MONGO_URI, {
+    serverSelectionTimeoutMS: 8000,
+    socketTimeoutMS: 45000,
+  })
+  .then(() => {
+    console.log("✅ MongoDB connected");
+    app.listen(PORT, () => console.log(`Server running on ${PORT}`));
+  })
+  .catch((err) => {
+    console.error("❌ MongoDB Error:", err);
+    process.exit(1);
+  });
