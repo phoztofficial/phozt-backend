@@ -657,17 +657,6 @@ export const getServicePageByBasicInfoSlug = async (req, res) => {
 };
 
 
-
-
-
-
-
-
-
-
-
-
-
 export const getAllServicePages = async (req, res) => {
   try {
     res.setHeader('Cache-Control', 'no-store');

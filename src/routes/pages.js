@@ -23,16 +23,7 @@ import {
   updateReview,
   deleteReview,
   toggleReviewDisplay,
-
-
-  createEvent,
-  getAllEvents,
-  getEventById,
-  updateEvent,
-  deleteEvent,
-} from '../controller/pages/homePageController.js';
-
-// Service Page Controllers
+} from "../controller/pages/homePageController.js";
 import {
   createServicePage,
   getAllServicePages,
@@ -51,7 +42,7 @@ import {
   updateServiceReview,
   deleteServiceReview,
   toggleServiceReviewDisplay,
-} from '../controller/pages/servicePageController.js';
+} from "../controller/pages/servicePageController.js";
 
 const router = express.Router();
 
@@ -178,15 +169,6 @@ const validateVendorPortfolioTotals = (req, res, next) => {
 
 
 
-
-// =====================
-// EVENT ROUTES
-// =====================
-router.post('/events', adminAuth, createEvent);
-router.get('/events', getAllEvents);
-router.get('/events/:id', getEventById);
-router.put('/events/:id', adminAuth, updateEvent);
-router.delete('/events/:id', adminAuth, deleteEvent);
 
 // =====================
 // HOME PAGE ROUTES

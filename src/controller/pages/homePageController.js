@@ -13,17 +13,20 @@ const clampNumber = (value, min, max, fallback = null) => {
   return Math.min(Math.max(number, min), max);
 };
 
+
 const normalizeFaqs = (faqs = []) =>
   Array.isArray(faqs)
     ? faqs
-      .map((faq, index) => ({
-        question: faq?.question?.trim() || '',
-        answer: faq?.answer?.trim() || '',
-        display: faq?.display !== undefined ? Boolean(faq.display) : true,
-        sortOrder: Number.isFinite(Number(faq?.sortOrder)) ? Number(faq.sortOrder) : index,
-      }))
-      .filter((faq) => faq.question && faq.answer)
-      .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((faq, index) => ({
+          question: faq?.question?.trim() || '',
+          answer: faq?.answer?.trim() || '',
+          display: faq?.display !== undefined ? Boolean(faq.display) : true,
+          sortOrder: Number.isFinite(Number(faq?.sortOrder))
+            ? Number(faq.sortOrder)
+            : index,
+        }))
+        .filter((faq) => faq.question && faq.answer)
+        .sort((a, b) => a.sortOrder - b.sortOrder)
     : [];
 
 const normalizeRatingSchema = (ratingSchema = {}, defaults = {}) => ({
@@ -44,33 +47,37 @@ const normalizeRatingSchema = (ratingSchema = {}, defaults = {}) => ({
  */
 export const createHomePage = async (req, res) => {
   try {
-    // ADD THIS CRITICAL FILE PARSING LOGIC
+    // Convert multer array into object
     if (req.files && Array.isArray(req.files)) {
       const filesObj = {};
-      req.files.forEach(file => {
+
+      req.files.forEach((file) => {
         if (!filesObj[file.fieldname]) {
           filesObj[file.fieldname] = [];
         }
+
         filesObj[file.fieldname].push(file);
       });
+
       req.files = filesObj;
     }
 
     let data;
 
-    // Check if data is in req.body.data (when sent as FormData)
-    if (req.body && req.body.data) {
+    // Parse FormData
+    if (req.body?.data) {
       try {
         data = JSON.parse(req.body.data);
-      } catch (parseError) {
+      } catch (err) {
         return res.status(400).json({
           success: false,
-          message: 'Invalid JSON data in form data',
+          message: "Invalid JSON data in form data",
         });
       }
     } else if (
       req.body &&
-      (req.body.basicInfo ||
+      (
+        req.body.basicInfo ||
         req.body.content ||
         req.body.seo ||
         req.body.blocks ||
@@ -79,17 +86,17 @@ export const createHomePage = async (req, res) => {
         req.body.reviews ||
         req.body.topSearches ||
         req.body.faqs ||
-        req.body.ratingSchema)
+        req.body.ratingSchema
+      )
     ) {
       data = req.body;
     } else {
       return res.status(400).json({
         success: false,
-        message: 'No data provided',
+        message: "No data provided",
       });
     }
 
-    // Destructure with defaults
     const {
       basicInfo = {},
       content = {},
@@ -103,12 +110,9 @@ export const createHomePage = async (req, res) => {
       ratingSchema = {},
     } = data;
 
-    // Initialize banner image URL
-    let bannerImageUrl = basicInfo?.bannerImage || '';
+    let bannerImageUrl = basicInfo?.bannerImage || "";
 
-    // Upload banner image if provided in FormData
     if (req.files?.bannerImage) {
-      // FIX: Handle array format properly
       const bannerFile = Array.isArray(req.files.bannerImage)
         ? req.files.bannerImage[0]
         : req.files.bannerImage;
@@ -117,18 +121,18 @@ export const createHomePage = async (req, res) => {
         try {
           const result = await uploadImageToCloudinary(
             bannerFile.buffer,
-            'homepage/banners'
+            "homepage/banners"
           );
+
           bannerImageUrl = result.secure_url;
-        } catch (uploadError) {
+        } catch (err) {
           return res.status(400).json({
             success: false,
-            message: 'Failed to upload banner image',
+            message: "Failed to upload banner image",
           });
         }
       }
     }
-
     // Process blocks with image uploads
     const processedBlocks = [];
     if (Array.isArray(blocks)) {
@@ -879,471 +883,512 @@ export const getHomePageByLocation = async (req, res) => {
  * @route   PUT /api/homepages/:id
  * @access  Private
  */
+    // Update homepage document
 export const updateHomePage = async (req, res) => {
   try {
     const { id } = req.params;
 
-    // ADD THIS CRITICAL FILE PARSING LOGIC
+    // Convert multer array into object
     if (req.files && Array.isArray(req.files)) {
       const filesObj = {};
-      req.files.forEach(file => {
+
+      req.files.forEach((file) => {
         if (!filesObj[file.fieldname]) {
           filesObj[file.fieldname] = [];
         }
+
         filesObj[file.fieldname].push(file);
       });
+
       req.files = filesObj;
+    }
+
+    // Find homepage
+    const existingHomePage = await HomePage.findById(id);
+
+    if (!existingHomePage) {
+      return res.status(404).json({
+        success: false,
+        message: "Homepage not found",
+      });
     }
 
     let data;
 
-    // Parse data from FormData or use direct JSON
-    if (req.body && req.body.data) {
+    // Parse FormData
+    if (req.body?.data) {
       try {
         data = JSON.parse(req.body.data);
-      } catch (parseError) {
+      } catch (err) {
         return res.status(400).json({
           success: false,
-          message: 'Invalid JSON data in form data',
+          message: "Invalid JSON data",
         });
       }
-    } else if (
-      req.body &&
-      (req.body.basicInfo ||
-        req.body.content ||
-        req.body.seo ||
-        req.body.blocks ||
-        req.body.internalLinks ||
-        req.body.otherVendors ||
-        req.body.reviews ||
-        req.body.topSearches ||
-        req.body.faqs ||
-        req.body.ratingSchema)
-    ) {
-      data = req.body;
     } else {
-      return res.status(400).json({
-        success: false,
-        message: 'No data provided',
-      });
+      data = req.body;
     }
 
-    // Check if homepage exists
-    const existingHomePage = await HomePage.findById(id);
-    if (!existingHomePage) {
-      return res.status(404).json({
-        success: false,
-        message: 'Homepage not found',
-      });
-    }
-
-    // Destructure with defaults
     const {
       basicInfo = {},
       content = {},
       seo = {},
-      blocks = existingHomePage.blocks,
-      internalLinks = existingHomePage.internalLinks,
-      otherVendors = existingHomePage.otherVendors,
-      reviews = existingHomePage.reviews,
-      topSearches = existingHomePage.topSearches,
-      faqs = existingHomePage.faqs,
-      ratingSchema = existingHomePage.ratingSchema,
+      blocks = [],
+      internalLinks = {},
+      otherVendors = [],
+      reviews = [],
+      topSearches = [],
+      faqs = [],
+      ratingSchema = {},
     } = data;
 
-    // Handle banner image upload if provided
-    let bannerImageUrl = existingHomePage.basicInfo.bannerImage;
+    // Banner Image
+    let bannerImageUrl =
+      basicInfo.bannerImage ||
+      existingHomePage.basicInfo.bannerImage ||
+      "";
 
     if (req.files?.bannerImage) {
-      // FIX: Handle array format properly
       const bannerFile = Array.isArray(req.files.bannerImage)
         ? req.files.bannerImage[0]
         : req.files.bannerImage;
 
       if (bannerFile) {
-        try {
-          const result = await uploadImageToCloudinary(
-            bannerFile.buffer,
-            'homepage/banners'
-          );
-          bannerImageUrl = result.secure_url;
-        } catch (uploadError) {
-          return res.status(400).json({
-            success: false,
-            message: 'Failed to upload banner image',
-          });
-        }
-      }
-    } else if (
-      basicInfo?.bannerImage &&
-      basicInfo.bannerImage !== existingHomePage.basicInfo.bannerImage
-    ) {
-      // Handle Base64 images or direct URLs
-      if (basicInfo.bannerImage.startsWith('data:image/')) {
-        try {
-          const result = await uploadBase64Image(
-            basicInfo.bannerImage,
-            'homepage/banners'
-          );
-          bannerImageUrl = result;
-        } catch (uploadError) {
-          // Keep existing banner if upload fails
-        }
-      } else {
-        bannerImageUrl = basicInfo.bannerImage;
+        const result = await uploadImageToCloudinary(
+          bannerFile.buffer,
+          "homepage/banners"
+        );
+
+        bannerImageUrl = result.secure_url;
       }
     }
 
-    // Process blocks with image uploads for update
-    let processedBlocks = blocks;
-    if (Array.isArray(blocks) && req.files) {
-      processedBlocks = [...blocks];
-
-      for (let i = 0; i < blocks.length; i++) {
-        const block = blocks[i];
-        const blockImageKey = `blockImage${i}`;
-
-        if (req.files?.[blockImageKey]) {
-          // FIX: Handle array format properly
-          const blockFile = Array.isArray(req.files[blockImageKey])
-            ? req.files[blockImageKey][0]
-            : req.files[blockImageKey];
-
-          if (blockFile) {
-            try {
-              const result = await uploadImageToCloudinary(
-                blockFile.buffer,
-                'homepage/blocks'
-              );
-              processedBlocks[i] = {
-                ...processedBlocks[i],
-                imageUrl: result.secure_url,
-              };
-            } catch (uploadError) {
-              // Continue without updating block image
-            }
-          }
-        } else if (block.imageUrl && block.imageUrl.startsWith('data:image/')) {
-          try {
-            const result = await uploadBase64Image(
-              block.imageUrl,
-              'homepage/blocks'
-            );
-            processedBlocks[i] = {
-              ...processedBlocks[i],
-              imageUrl: result,
-            };
-          } catch (uploadError) {
-            // Continue without updating block image
-          }
-        }
-      }
-    }
-
-  // Process otherVendors with portfolio image uploads for update
-let processedOtherVendors = otherVendors;
-if (Array.isArray(otherVendors)) {
-  processedOtherVendors = [];
-
-  for (let sectionIndex = 0; sectionIndex < otherVendors.length; sectionIndex++) {
-    const section = otherVendors[sectionIndex];
-
-    const processedSection = {
-      title: section.title?.trim() || '',
-      selectedService: section.selectedService?.trim() || '',
-      searchQuery: section.searchQuery?.trim() || '',
-      vendors: [],
-    };
-
-    if (Array.isArray(section.vendors)) {
-      for (let vendorIndex = 0; vendorIndex < section.vendors.length; vendorIndex++) {
-        const vendor = section.vendors[vendorIndex];
-
-        const processedVendor = {
-          studioName: vendor.studioName?.trim() || '',
-          studioDescription: vendor.studioDescription?.trim() || '',
-          eventLocation: vendor.eventLocation?.trim() || '',
-          rating: vendor.rating?.trim() || '',
-          pricing: vendor.pricing?.trim() || '',
-          area: vendor.area?.trim() || '',
-          vendorSlug: vendor.vendorSlug?.trim() || '',
-          // ADD THESE TWO FIELDS
-          isPremium: vendor.isPremium || false,
-          registeredVendor: vendor.registeredVendor?.trim() || '',
-          services: Array.isArray(vendor.services)
-            ? vendor.services.map((s) => s?.trim()).filter((s) => s)
-            : [],
-          portfolioImages: [],
-          selected: vendor.selected || false,
-        };
-
-        // Keep existing image URLs
-        const existingImageUrls = Array.isArray(vendor.portfolioImages)
-          ? vendor.portfolioImages.filter(
-              (img) => typeof img === 'string' && img.startsWith('http')
-            )
-          : [];
-
-        // Process new uploaded portfolio images
-        const uploadedImageUrls = [];
-        let imageIndex = 0;
-        let hasMoreImages = true;
-
-        while (hasMoreImages) {
-          const imageKey = `otherVendor${sectionIndex}_vendor${vendorIndex}_portfolio${imageIndex}`;
-
-          if (req.files?.[imageKey]) {
-            const imageFile = Array.isArray(req.files[imageKey])
-              ? req.files[imageKey][0]
-              : req.files[imageKey];
-
-            if (imageFile) {
-              try {
-                const result = await uploadImageToCloudinary(
-                  imageFile.buffer,
-                  'homepage/portfolio'
-                );
-                uploadedImageUrls.push(result.secure_url);
-              } catch (uploadError) {
-                // Continue without this image
-              }
-            }
-            imageIndex++;
-          } else {
-            hasMoreImages = false;
-          }
-        }
-
-        processedVendor.portfolioImages = [
-          ...existingImageUrls,
-          ...uploadedImageUrls,
-        ];
-
-        processedSection.vendors.push(processedVendor);
-      }
-    }
-
-    processedOtherVendors.push(processedSection);
-  }
-}
-
-    // Check for duplicate slug if slug is being updated
+    // Duplicate slug check
     if (
-      basicInfo?.slugUrl &&
+      basicInfo.slugUrl &&
       basicInfo.slugUrl !== existingHomePage.basicInfo.slugUrl
     ) {
       const duplicateSlug = await HomePage.findOne({
-        'basicInfo.slugUrl': basicInfo.slugUrl,
+        "basicInfo.slugUrl": basicInfo.slugUrl,
         _id: { $ne: id },
       });
 
       if (duplicateSlug) {
         return res.status(400).json({
           success: false,
-          message: 'Slug URL already exists. Please use a unique slug.',
+          message: "Slug URL already exists.",
         });
       }
     }
 
-    // Prepare update data
-    const updateData = {};
+    // Validate City
+    if (basicInfo.location) {
+      const city = await City.findById(basicInfo.location);
 
-    // Update basicInfo
-    if (basicInfo) {
-      updateData.basicInfo = {
-        ...existingHomePage.basicInfo.toObject(),
-        pageTitle: basicInfo?.pageTitle?.trim() || existingHomePage.basicInfo.pageTitle,
-        slugUrl: basicInfo?.slugUrl?.trim() || existingHomePage.basicInfo.slugUrl,
-        h1Description: basicInfo?.h1Description?.trim() || existingHomePage.basicInfo.h1Description,
-        status: basicInfo?.status || existingHomePage.basicInfo.status,
-        location: basicInfo?.location || existingHomePage.basicInfo.location,
-        bannerImage: bannerImageUrl,
-      };
+      if (!city) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid city selected.",
+        });
+      }
     }
 
-    // Update content (KEEP NEW STRUCTURE)
-    if (content && Object.keys(content).length > 0) {
-      const existingContent = existingHomePage.content.toObject();
-      const mergedContent = { ...existingContent };
+    // ======================
+    // Process Blocks
+    // ======================
 
-      if (content.mainHeading !== undefined)
-        mergedContent.mainHeading = content.mainHeading.trim();
+    const processedBlocks = [];
 
-      if (content.mainTitle !== undefined)
-        mergedContent.mainTitle = content.mainTitle.trim();
+    if (Array.isArray(blocks)) {
+      for (let i = 0; i < blocks.length; i++) {
+        const block = blocks[i];
 
-      if (content.mainDescription !== undefined)
-        mergedContent.mainDescription = content.mainDescription.trim();
+        let imageUrl = block.imageUrl || "";
 
-      if (content.subDescription !== undefined)
-        mergedContent.subDescription = content.subDescription.trim();
+        const imageKey = `blockImage${i}`;
 
-      if (content.sections !== undefined) {
-        mergedContent.sections = Array.isArray(content.sections)
-          ? content.sections.map((section) => ({
-            heading: section?.heading?.trim() || '',
-            paragraph: section?.paragraph?.trim() || '',
-            points: Array.isArray(section?.points)
-              ? section.points.map((p) => p?.trim()).filter(Boolean)
+        if (req.files?.[imageKey]) {
+          const file = Array.isArray(req.files[imageKey])
+            ? req.files[imageKey][0]
+            : req.files[imageKey];
+
+          if (file) {
+            const upload = await uploadImageToCloudinary(
+              file.buffer,
+              "homepage/blocks"
+            );
+
+            imageUrl = upload.secure_url;
+          }
+        }
+
+        processedBlocks.push({
+          serviceName: block.serviceName?.trim() || "",
+          serviceDescription:
+            block.serviceDescription?.trim() || "",
+          linkPage: block.linkPage?.trim() || "",
+          imageUrl,
+        });
+      }
+    }
+
+    // ======================
+    // Process Other Vendors
+    // ======================
+
+    const processedOtherVendors = [];
+
+    if (Array.isArray(otherVendors)) {
+      for (
+        let sectionIndex = 0;
+        sectionIndex < otherVendors.length;
+        sectionIndex++
+      ) {
+        const section = otherVendors[sectionIndex];
+
+        const processedSection = {
+          title: section.title?.trim() || "",
+          selectedService:
+            section.selectedService?.trim() || "",
+          searchQuery: section.searchQuery?.trim() || "",
+          vendors: [],
+        };
+
+        if (Array.isArray(section.vendors)) {
+          for (
+            let vendorIndex = 0;
+            vendorIndex < section.vendors.length;
+            vendorIndex++
+          ) {
+            const vendor = section.vendors[vendorIndex];
+
+            const processedVendor = {
+              studioName:
+                vendor.studioName?.trim() || "",
+              studioDescription:
+                vendor.studioDescription?.trim() || "",
+              eventLocation:
+                vendor.eventLocation?.trim() || "",
+              rating: vendor.rating?.trim() || "",
+              pricing: vendor.pricing?.trim() || "",
+              area: vendor.area?.trim() || "",
+              vendorSlug:
+                vendor.vendorSlug?.trim() || "",
+              isPremium:
+                vendor.isPremium || false,
+              registeredVendor:
+                vendor.registeredVendor || null,
+              services: Array.isArray(vendor.services)
+                ? vendor.services
+                    .map((s) => s?.trim())
+                    .filter(Boolean)
+                : [],
+              selected: vendor.selected || false,
+              portfolioImages: [],
+            };
+
+            const existingImages = Array.isArray(
+              vendor.portfolioImages
+            )
+              ? vendor.portfolioImages.filter(
+                  (img) =>
+                    typeof img === "string" &&
+                    img.startsWith("http")
+                )
+              : [];
+
+            const uploadedImages = [];
+
+            let imageIndex = 0;
+            let hasMore = true;
+
+            while (hasMore) {
+              const imageKey = `otherVendor${sectionIndex}_vendor${vendorIndex}_portfolio${imageIndex}`;
+
+              if (req.files?.[imageKey]) {
+                const imageFile = Array.isArray(
+                  req.files[imageKey]
+                )
+                  ? req.files[imageKey][0]
+                  : req.files[imageKey];
+
+                if (imageFile) {
+                  const upload =
+                    await uploadImageToCloudinary(
+                      imageFile.buffer,
+                      "homepage/portfolio"
+                    );
+
+                  uploadedImages.push(
+                    upload.secure_url
+                  );
+                }
+
+                imageIndex++;
+              } else {
+                hasMore = false;
+              }
+            }
+
+            processedVendor.portfolioImages = [
+              ...existingImages,
+              ...uploadedImages,
+            ];
+
+            processedSection.vendors.push(
+              processedVendor
+            );
+          }
+        }
+
+        processedOtherVendors.push(
+          processedSection
+        );
+      }
+    }
+
+    // ======================
+    // Build Update Object
+    // ======================
+
+    const updateData = {};
+        // ======================
+    // Basic Info
+    // ======================
+
+    updateData.basicInfo = {
+      ...existingHomePage.basicInfo.toObject(),
+      pageTitle:
+        basicInfo.pageTitle?.trim() ||
+        existingHomePage.basicInfo.pageTitle,
+
+      slugUrl:
+        basicInfo.slugUrl?.trim() ||
+        existingHomePage.basicInfo.slugUrl,
+
+      h1Description:
+        basicInfo.h1Description?.trim() ||
+        existingHomePage.basicInfo.h1Description,
+
+      status:
+        basicInfo.status ||
+        existingHomePage.basicInfo.status,
+
+      location:
+        basicInfo.location ||
+        existingHomePage.basicInfo.location,
+
+      bannerImage: bannerImageUrl,
+    };
+
+    // ======================
+    // Content
+    // ======================
+
+    updateData.content = {
+      mainHeading:
+        content.mainHeading?.trim() ??
+        existingHomePage.content.mainHeading,
+
+      mainTitle:
+        content.mainTitle?.trim() ??
+        existingHomePage.content.mainTitle,
+
+      mainDescription:
+        content.mainDescription?.trim() ??
+        existingHomePage.content.mainDescription,
+
+      subDescription:
+        content.subDescription?.trim() ??
+        existingHomePage.content.subDescription,
+
+      sections: Array.isArray(content.sections)
+        ? content.sections.map((section) => ({
+            heading: section.heading?.trim() || "",
+            paragraph: section.paragraph?.trim() || "",
+            points: Array.isArray(section.points)
+              ? section.points
+                  .map((p) => p?.trim())
+                  .filter(Boolean)
               : [],
           }))
-          : existingContent.sections;
-      }
+        : existingHomePage.content.sections,
+    };
 
-      updateData.content = mergedContent;
-      updateData.contentLastUpdated = new Date();
-    }
+    // ======================
+    // SEO
+    // ======================
 
-    // Update SEO
-    if (seo) {
-      updateData.seo = {
-        ...existingHomePage.seo.toObject(),
-        metaTitle: seo?.metaTitle?.trim() || existingHomePage.seo.metaTitle,
-        metaDescription: seo?.metaDescription?.trim() || existingHomePage.seo.metaDescription,
-        focusedKeyword: seo?.focusedKeyword?.trim() || existingHomePage.seo.focusedKeyword,
-      };
-    }
+    updateData.seo = {
+      metaTitle:
+        seo.metaTitle?.trim() ||
+        existingHomePage.seo.metaTitle,
 
-    // Update blocks
-    if (blocks !== undefined) {
-      updateData.blocks = Array.isArray(processedBlocks)
-        ? processedBlocks.map((b) => ({
-          serviceName: b.serviceName?.trim() || '',
-          serviceDescription: b.serviceDescription?.trim() || '',
-          linkPage: b.linkPage?.trim() || '',
-          imageUrl: b.imageUrl?.trim() || '',
-        })).filter((b) => b.serviceName)
-        : [];
-    }
+      metaDescription:
+        seo.metaDescription?.trim() ||
+        existingHomePage.seo.metaDescription,
 
-    // Update internal links
-    if (internalLinks !== undefined) {
-      updateData.internalLinks = {
-        linkPairs: Array.isArray(internalLinks.linkPairs)
-          ? internalLinks.linkPairs.map((pair) => ({
-            blockName: pair.blockName?.trim() || '',
-            linkUrl: pair.linkUrl?.trim() || '',
-          })).filter((pair) => pair.blockName || pair.linkUrl)
-          : [],
-      };
-    }
+      focusedKeyword:
+        seo.focusedKeyword?.trim() ||
+        existingHomePage.seo.focusedKeyword,
+    };
 
-    // Update other vendors
-    // Update other vendors
-// Update other vendors
-if (otherVendors !== undefined) {
-  updateData.otherVendors = Array.isArray(processedOtherVendors)
-    ? processedOtherVendors.map((ov) => ({
-        title: ov.title?.trim() || '',
-        selectedService: ov.selectedService?.trim() || '',
-        searchQuery: ov.searchQuery?.trim() || '',
-        vendors: Array.isArray(ov.vendors)
-          ? ov.vendors.map((v) => ({
-              studioName: v.studioName?.trim() || '',
-              studioDescription: v.studioDescription?.trim() || '',
-              eventLocation: v.eventLocation?.trim() || '',
-              rating: v.rating?.trim() || '',
-              pricing: v.pricing?.trim() || '',
-              area: v.area?.trim() || '',
-              vendorSlug: v.vendorSlug?.trim() || '',
-              // ADD THESE TWO FIELDS HERE
-              isPremium: v.isPremium || false,
-              registeredVendor: v.registeredVendor?.trim() || '',
-              services: Array.isArray(v.services)
-                ? v.services.map((s) => s?.trim()).filter((s) => s)
-                : [],
-              portfolioImages: Array.isArray(v.portfolioImages)
-                ? v.portfolioImages.filter((img) => img)
-                : [],
-              selected: v.selected || false,
-            })).filter((v) => v.studioName || v.studioDescription)
-          : [],
-      })).filter((ov) => ov.title)
-    : [];
-}
+    // ======================
+    // Blocks
+    // ======================
 
-    // Update reviews
-    if (reviews !== undefined) {
-      updateData.reviews = Array.isArray(reviews)
-        ? reviews.map((r) => ({
-          reviewerName: r.reviewerName?.trim() || '',
-          reviewerContent: r.reviewerContent?.trim() || '',
-          rating: typeof r.rating === 'number'
-            ? Math.min(Math.max(r.rating, 1), 5)
-            : 5,
-          display: r.display !== undefined ? r.display : true,
-          pageLocation: r.pageLocation || 'home',
-        })).filter((r) => r.reviewerName && r.reviewerContent)
-        : [];
-    }
+    updateData.blocks = processedBlocks;
 
-    // Update top searches
-    if (topSearches !== undefined) {
-      updateData.topSearches = Array.isArray(topSearches)
-        ? topSearches.map((ts) => ts?.trim()).filter((ts) => ts)
-        : [];
-    }
+    // ======================
+    // Internal Links
+    // ======================
 
-    // Update FAQs
-    if (faqs !== undefined) {
-      updateData.faqs = normalizeFaqs(faqs);
-    }
+    updateData.internalLinks = {
+      linkPairs: Array.isArray(internalLinks.linkPairs)
+        ? internalLinks.linkPairs
+            .map((pair) => ({
+              blockName:
+                pair.blockName?.trim() || "",
 
-    // Update rating schema
-    if (ratingSchema !== undefined) {
-      updateData.ratingSchema = normalizeRatingSchema(ratingSchema, {
-        itemName: updateData.basicInfo?.pageTitle || existingHomePage.basicInfo?.pageTitle || '',
-        description:
-          updateData.seo?.metaDescription ||
-          existingHomePage.seo?.metaDescription ||
-          updateData.basicInfo?.h1Description ||
-          existingHomePage.basicInfo?.h1Description ||
-          '',
-      });
-    }
+              linkUrl:
+                pair.linkUrl?.trim() || "",
+            }))
+            .filter(
+              (pair) =>
+                pair.blockName || pair.linkUrl
+            )
+        : [],
+    };
 
-    // Update the homepage
-    const updatedHomePage = await HomePage.findByIdAndUpdate(
-      id,
-      { $set: updateData },
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
+    // ======================
+    // Other Vendors
+    // ======================
 
-    res.status(200).json({
+    updateData.otherVendors = processedOtherVendors;
+
+    // ======================
+    // Reviews
+    // ======================
+
+    updateData.reviews = Array.isArray(reviews)
+      ? reviews
+          .map((review) => ({
+            reviewerName:
+              review.reviewerName?.trim() || "",
+
+            reviewerContent:
+              review.reviewerContent?.trim() || "",
+
+            rating:
+              typeof review.rating === "number"
+                ? Math.min(
+                    Math.max(review.rating, 1),
+                    5
+                  )
+                : 5,
+
+            display:
+              review.display !== undefined
+                ? review.display
+                : true,
+
+            pageLocation:
+              review.pageLocation || "home",
+          }))
+          .filter(
+            (r) =>
+              r.reviewerName &&
+              r.reviewerContent
+          )
+      : existingHomePage.reviews;
+          // ======================
+    // Top Searches
+    // ======================
+
+    updateData.topSearches = Array.isArray(topSearches)
+      ? topSearches
+          .map((item) => item?.trim())
+          .filter(Boolean)
+      : existingHomePage.topSearches;
+
+    // ======================
+    // FAQs
+    // ======================
+
+    updateData.faqs =
+      faqs !== undefined
+        ? normalizeFaqs(faqs)
+        : existingHomePage.faqs;
+
+    // ======================
+    // Rating Schema
+    // ======================
+
+    updateData.ratingSchema =
+      ratingSchema !== undefined
+        ? normalizeRatingSchema(ratingSchema, {
+            itemName:
+              updateData.basicInfo.pageTitle ||
+              existingHomePage.basicInfo.pageTitle,
+
+            description:
+              updateData.seo.metaDescription ||
+              existingHomePage.seo.metaDescription ||
+              updateData.basicInfo.h1Description ||
+              existingHomePage.basicInfo.h1Description,
+          })
+        : existingHomePage.ratingSchema;
+
+    // ======================
+    // Save Homepage
+    // ======================
+
+    const updatedHomePage =
+      await HomePage.findByIdAndUpdate(
+        id,
+        {
+          $set: updateData,
+        },
+        {
+          new: true,
+          runValidators: true,
+        }
+      );
+
+    return res.status(200).json({
       success: true,
-      message: 'Homepage updated successfully',
+      message: "Homepage updated successfully",
       data: updatedHomePage,
     });
   } catch (error) {
-    // Handle validation errors
-    if (error.name === 'ValidationError') {
+    console.error("Update HomePage Error:", error);
+
+    if (error.name === "ValidationError") {
       const errors = {};
-      for (const field in error.errors) {
-        errors[field] = error.errors[field].message;
-      }
+
+      Object.keys(error.errors).forEach((key) => {
+        errors[key] = error.errors[key].message;
+      });
 
       return res.status(400).json({
         success: false,
-        message: 'Validation Error',
+        message: "Validation Error",
         errors,
       });
     }
 
-    // Handle duplicate key errors
     if (error.code === 11000) {
       const field = Object.keys(error.keyPattern)[0];
+
       return res.status(400).json({
         success: false,
-        message: `${field} already exists. Please use a unique value.`,
+        message: `${field} already exists.`,
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message: 'Error updating homepage',
+      message: "Error updating homepage",
       error: error.message,
     });
   }
@@ -2024,253 +2069,70 @@ export const getVendorBySlug = async (req, res) => {
     ) || [];
 
     // Format the vendor data for response
-    const vendorData = {
-      vendor: {
-        _id: foundVendor._id,  
-        studioName: foundVendor.studioName || '',
-        studioDescription: foundVendor.studioDescription || '',
-        eventLocation: foundVendor.eventLocation || '',
-        rating: foundVendor.rating || '',
-        pricing: foundVendor.pricing || '',
-        area: foundVendor.area || '',
-        vendorSlug: foundVendor.vendorSlug || '',
-        services: foundVendor.services || [],
-        portfolioImages: foundVendor.portfolioImages || [],
-        selected: foundVendor.selected || false,
-        registeredVendor: foundVendor.registeredVendor || "", 
-      },
+const vendorData = {
+  vendor: {
+    _id: foundVendor._id,
+    studioName: foundVendor.studioName || '',
+    studioDescription: foundVendor.studioDescription || '',
+    eventLocation: foundVendor.eventLocation || '',
+    rating: foundVendor.rating || '',
+    pricing: foundVendor.pricing || '',
+    area: foundVendor.area || '',
+    vendorSlug: foundVendor.vendorSlug || '',
+    services: foundVendor.services || [],
+    portfolioImages: foundVendor.portfolioImages || [],
+    selected: foundVendor.selected || false,
+    isPremium: foundVendor.isPremium || false,
+    registeredVendor: foundVendor.registeredVendor || null,
+  },
 
-      sectionInfo: {
-        title: vendorSection?.title || '',
-        selectedService: vendorSection?.selectedService || '',
-        searchQuery: vendorSection?.searchQuery || '',
-        sectionIndex,
-      },
+  sectionInfo: {
+    title: vendorSection?.title || '',
+    selectedService: vendorSection?.selectedService || '',
+    searchQuery: vendorSection?.searchQuery || '',
+    sectionIndex,
+  },
 
-relatedVendors: relatedVendors.map(v => ({
-  studioName: v.studioName || '',
-  eventLocation: v.eventLocation || '',
-  rating: v.rating || '',
-  pricing: v.pricing || '',
-  vendorSlug: v.vendorSlug || '',
-  services: v.services?.slice(0, 3) || [],
-  registeredVendor: foundVendor.registeredVendor || "", 
-  // Add portfolioImages with at least one image or empty array
-  portfolioImages: (v.portfolioImages && v.portfolioImages.length > 0) 
-    ? [v.portfolioImages[0]] // Return only the first image
-    : [], // Return empty array if no images
-})),
+  relatedVendors: relatedVendors.map(v => ({
+    studioName: v.studioName || '',
+    eventLocation: v.eventLocation || '',
+    rating: v.rating || '',
+    pricing: v.pricing || '',
+    vendorSlug: v.vendorSlug || '',
+    services: v.services?.slice(0, 3) || [],
+    isPremium: v.isPremium || false,
+    registeredVendor: v.registeredVendor || null,
+    portfolioImages:
+      v.portfolioImages && v.portfolioImages.length > 0
+        ? [v.portfolioImages[0]]
+        : [],
+  })),
 
-      homepageContext: {
-        id: homePage._id,
-        pageTitle: homePage.basicInfo?.pageTitle || '',
-        slugUrl: homePage.basicInfo?.slugUrl || '',
-        location: homePage.basicInfo?.location || '',
-      },
+  homepageContext: {
+    id: homePage._id,
+    pageTitle: homePage.basicInfo?.pageTitle || '',
+    slugUrl: homePage.basicInfo?.slugUrl || '',
+    location: homePage.basicInfo?.location || '',
+  },
 
-      metadata: {
-        foundIn: 'HomePage',
-        homepageId: homePage._id.toString(), // Convert to string to avoid serialization issues
-        searchDate: new Date().toISOString(),
-        totalRelatedVendors: relatedVendors.length,
-      }
-    };
-
-    console.log(`Vendor found: ${foundVendor.studioName} (${cleanSlug})`);
+  metadata: {
+    foundIn: 'HomePage',
+    homepageId: homePage._id.toString(),
+    searchDate: new Date().toISOString(),
+    totalRelatedVendors: relatedVendors.length,
+  },
+};
 
     return res.status(200).json({
       success: true,
-      message: 'Vendor details fetched successfully',
+      message: 'Vendor found',
       data: vendorData,
     });
-
   } catch (error) {
-    console.error('Error fetching vendor by slug:', error);
-
-    // Check if it's a MongoDB CastError
-    if (error.name === 'CastError' && error.path === '_id') {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid ID format',
-        error: 'The provided ID is not valid',
-      });
-    }
-
+    console.error(error);
     return res.status(500).json({
       success: false,
-      message: 'Internal server error while fetching vendor details',
-      error: process.env.NODE_ENV === 'development' ? error.message : undefined,
-    });
-  }
-};
-
-
-
-
-// EVENT CONTROLLERS
-/**
- * @desc    Create a new event
- * @route   POST /api/pages/events
- * @access  Private
- */
-export const createEvent = async (req, res) => {
-  try {
-    const { name } = req.body;
-
-    if (!name || name.trim() === '') {
-      return res.status(400).json({
-        success: false,
-        message: 'Event name is required',
-      });
-    }
-
-    const event = new Event({ name: name.trim() });
-    await event.save();
-
-    res.status(201).json({
-      success: true,
-      message: 'Event created successfully',
-      data: event,
-    });
-  } catch (error) {
-    console.error('Error creating event:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error creating event',
-      error: error.message,
-    });
-  }
-};
-
-/**
- * @desc    Get all events
- * @route   GET /api/pages/events
- * @access  Public
- */
-export const getAllEvents = async (req, res) => {
-  try {
-    const events = await Event.find().sort({ createdAt: -1 });
-
-    res.status(200).json({
-      success: true,
-      count: events.length,
-      data: events,
-    });
-  } catch (error) {
-    console.error('Error fetching events:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching events',
-      error: error.message,
-    });
-  }
-};
-
-/**
- * @desc    Get single event by ID
- * @route   GET /api/pages/events/:id
- * @access  Public
- */
-export const getEventById = async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    const event = await Event.findById(id);
-
-    if (!event) {
-      return res.status(404).json({
-        success: false,
-        message: 'Event not found',
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      data: event,
-    });
-  } catch (error) {
-    console.error('Error fetching event:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching event',
-      error: error.message,
-    });
-  }
-};
-
-/**
- * @desc    Update event
- * @route   PUT /api/pages/events/:id
- * @access  Private
- */
-export const updateEvent = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { name } = req.body;
-
-    if (!name || name.trim() === '') {
-      return res.status(400).json({
-        success: false,
-        message: 'Event name is required',
-      });
-    }
-
-    const event = await Event.findByIdAndUpdate(
-      id,
-      { name: name.trim() },
-      { new: true, runValidators: true }
-    );
-
-    if (!event) {
-      return res.status(404).json({
-        success: false,
-        message: 'Event not found',
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      message: 'Event updated successfully',
-      data: event,
-    });
-  } catch (error) {
-    console.error('Error updating event:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error updating event',
-      error: error.message,
-    });
-  }
-};
-
-/**
- * @desc    Delete event
- * @route   DELETE /api/pages/events/:id
- * @access  Private
- */
-export const deleteEvent = async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    const event = await Event.findByIdAndDelete(id);
-
-    if (!event) {
-      return res.status(404).json({
-        success: false,
-        message: 'Event not found',
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      message: 'Event deleted successfully',
-    });
-  } catch (error) {
-    console.error('Error deleting event:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error deleting event',
-      error: error.message,
+      message: 'Internal server error',
     });
   }
 };

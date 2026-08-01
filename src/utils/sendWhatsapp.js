@@ -1,18 +1,28 @@
 import Twilio from "twilio";
 import dotenv from "dotenv";
 import axios from "axios";
+
 dotenv.config();
 
-const client = Twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+const client = Twilio(
+  process.env.TWILIO_ACCOUNT_SID,
+  process.env.TWILIO_AUTH_TOKEN
+);
 
-export const sendWhatsappMessage = async (toNumber, message) => {
+// Fixed WhatsApp recipient number
+const CLIENT_WHATSAPP_NUMBER = "919148721299";
+
+// ========================================
+// Send Custom WhatsApp Message
+// ========================================
+export const sendWhatsappMessage = async (message) => {
   try {
-    const formattedNumber = toNumber.startsWith("+") ? toNumber : `+91${toNumber}`;
     const sentMessage = await client.messages.create({
-      from: process.env.TWILIO_WHATSAPP_NUMBER, 
-      to: `whatsapp:${formattedNumber}`,
+      from: process.env.TWILIO_WHATSAPP_NUMBER,
+      to: "whatsapp:+919148721299",
       body: message,
     });
+
     return sentMessage;
   } catch (error) {
     console.error("WhatsApp send error:", error.message);
@@ -20,18 +30,24 @@ export const sendWhatsappMessage = async (toNumber, message) => {
   }
 };
 
+// ========================================
+// Send OTP via WhatsApp Cloud API
+// ========================================
 export const sendWhatsAppOTP = async ({
   phoneNumber,
   otp,
-  action = 'Login',
+  action = "Login",
 }) => {
   try {
     const response = await axios.post(
       `https://graph.facebook.com/v23.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
       {
-        messaging_product: 'whatsapp',
-        to: `91${phoneNumber}`,
-        type: 'template',
+        messaging_product: "whatsapp",
+
+        // Always send to client's number
+        to: CLIENT_WHATSAPP_NUMBER,
+
+        type: "template",
         template: {
           name: process.env.WHATSAPP_TEMPLATE_NAME,
           language: {
@@ -39,27 +55,25 @@ export const sendWhatsAppOTP = async ({
           },
           components: [
             {
-              type: 'body',
+              type: "body",
               parameters: [
                 {
-                  type: 'text',
+                  type: "text",
                   text: otp,
                 },
                 {
-                  type: 'text',
+                  type: "text",
                   text: action,
                 },
               ],
             },
-
-            // URL button parameter
             {
-              type: 'button',
-              sub_type: 'url',
-              index: '0',
+              type: "button",
+              sub_type: "url",
+              index: "0",
               parameters: [
                 {
-                  type: 'text',
+                  type: "text",
                   text: otp,
                 },
               ],
@@ -70,7 +84,7 @@ export const sendWhatsAppOTP = async ({
       {
         headers: {
           Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
       }
     );
@@ -81,7 +95,7 @@ export const sendWhatsAppOTP = async ({
     };
   } catch (error) {
     console.error(
-      'WhatsApp Error:',
+      "WhatsApp Error:",
       error?.response?.data || error.message
     );
 

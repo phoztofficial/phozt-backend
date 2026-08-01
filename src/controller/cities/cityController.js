@@ -8,87 +8,95 @@ export const createCity = async (req, res) => {
   try {
     console.log("1. Create city function started");
     console.log("2. Request body:", req.body);
-    
-    const { cityName, pinCode, isActive = true, areas = [] } = req.body;
+
+    const {
+      cityName,
+      pinCode,
+      isActive = true,
+      proCount = 0,
+    } = req.body;
+
+    // Areas come as JSON string from multipart/form-data
+    const areas = req.body.areas ? JSON.parse(req.body.areas) : [];
 
     console.log("3. Checking if city exists:", cityName);
-    const existingCity = await City.findOne({ cityName });
-    
+
+const existingCity = await City.findOne({
+  cityName: {
+    $regex: `^${cityName}$`,
+    $options: "i"
+  }
+});
     if (existingCity) {
-      console.log("4. City already exists");
       return res.status(400).json({
         success: false,
-        message: "City already exists"
+        message: "City already exists",
       });
     }
 
-    console.log("5. Creating new city object");
+    let cityImage = "";
+
+    if (req.file) {
+      const base64 = req.file.buffer.toString("base64");
+      cityImage = `data:${req.file.mimetype};base64,${base64}`;
+    }
+
     const cityData = {
       cityName,
       pinCode,
       isActive,
       areas,
-      totalLocalAreas: areas.length
+      totalLocalAreas: areas.length,
+      cityImage,
+      proCount: Number(proCount) || 0,
     };
 
-    console.log("6. City data:", cityData);
     const city = new City(cityData);
-    
-    console.log("7. Saving city");
+
     await city.save();
-    
-    console.log("8. City saved successfully");
+
     res.status(201).json({
       success: true,
       message: "City created successfully",
-      data: city
+      data: city,
     });
   } catch (error) {
-    console.error("9. Error in create city:", error);
-    console.error("10. Error stack:", error.stack);
+    console.error(error);
+
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 };
-
 // Get all cities
 // Get all cities
+// [SERVER] controller — getAllCities, corrected
 export const getAllCities = async (req, res) => {
   try {
     const cities = await City.find().sort({ cityName: 1 });
-    
-    // Calculate total statistics
+
     const totalCities = cities.length;
-    
-    // FIXED: Calculate totalAreas by counting actual areas in each city
-    const totalAreas = cities.reduce((sum, city) => {
-      // Use the actual areas array length, not the stored totalLocalAreas
-      const areaCount = city.areas ? city.areas.length : 0;
-      return sum + areaCount;
-    }, 0);
-    
-    const activeCities = cities.filter(city => city.isActive).length;
-    
-    // OPTIONAL: Also update the totalLocalAreas field for each city if it's wrong
-    // This will fix the data for future calls
-    await Promise.all(cities.map(async (city) => {
-      const actualAreaCount = city.areas ? city.areas.length : 0;
-      if (city.totalLocalAreas !== actualAreaCount) {
-        city.totalLocalAreas = actualAreaCount;
-        await city.save();
-      }
-    }));
-    
+
+    const totalAreas = cities.reduce(
+      (sum, city) => sum + (city.areas?.length || 0),
+      0
+    );
+
+    const activeCities = cities.filter(
+      (city) => city.isActive
+    ).length;
+
     res.status(200).json({
       success: true,
       totalCities,
-      totalAreas, // This will now be correct
+      totalAreas,
       activeCities,
-      data: cities
+      data: cities,
     });
   } catch (error) {
+    console.error("Get all cities error:", error);
+
     res.status(500).json({
       success: false,
       message: error.message
@@ -124,35 +132,98 @@ export const getCityById = async (req, res) => {
 export const updateCity = async (req, res) => {
   try {
     const { id } = req.params;
+
     const updateData = { ...req.body };
-    
-    // If areas are being updated, recalculate totalLocalAreas
-    if (updateData.areas) {
-      updateData.totalLocalAreas = updateData.areas.length;
+    // Check duplicate city name during update
+if (updateData.cityName) {
+
+  const existingCity = await City.findOne({
+    cityName: {
+      $regex: `^${updateData.cityName}$`,
+      $options: "i"
+    },
+    _id: {
+      $ne: id
     }
-    
+  });
+
+
+  if (existingCity) {
+    return res.status(400).json({
+      success: false,
+      message: "City name already exists"
+    });
+  }
+}
+
+    // Parse areas if sent as multipart/form-data
+   if (updateData.areas && typeof updateData.areas === "string") {
+    updateData.areas = JSON.parse(updateData.areas);
+}
+
+    // Update total area count
+   if (updateData.areas) {
+    updateData.totalLocalAreas = updateData.areas.length;
+}
+
+    // Convert proCount to number
+    if (updateData.proCount !== undefined) {
+      updateData.proCount = Number(updateData.proCount) || 0;
+    }
+
+    // If a new image is uploaded, replace the old one
+    if (req.file) {
+      const base64 = req.file.buffer.toString("base64");
+      updateData.cityImage = `data:${req.file.mimetype};base64,${base64}`;
+    }
+if(updateData.cityName){
+
+ const duplicateCity = await City.findOne({
+   cityName:{
+     $regex:`^${updateData.cityName}$`,
+     $options:"i"
+   },
+   _id:{
+     $ne:id
+   }
+ });
+
+
+ if(duplicateCity){
+   return res.status(400).json({
+     success:false,
+     message:"City name already exists"
+   });
+ }
+
+}
+
+
     const city = await City.findByIdAndUpdate(
       id,
       updateData,
-      { new: true, runValidators: true }
+      {
+        new: true,
+        runValidators: true,
+      }
     );
-    
+
     if (!city) {
       return res.status(404).json({
         success: false,
-        message: "City not found"
+        message: "City not found",
       });
     }
-    
+
     res.status(200).json({
       success: true,
       message: "City updated successfully",
-      data: city
+      data: city,
     });
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 };
@@ -326,28 +397,30 @@ export const deleteAreaFromCity = async (req, res) => {
 export const getAreasByCity = async (req, res) => {
   try {
     const { cityId } = req.params;
-    
+
     const city = await City.findById(cityId);
-    
+
     if (!city) {
       return res.status(404).json({
         success: false,
-        message: "City not found"
+        message: "City not found",
       });
     }
-    
-    // Calculate totalAreas from the actual areas array
+
     const totalAreas = city.areas ? city.areas.length : 0;
-    
+
     res.status(200).json({
       success: true,
-      totalAreas,  // Use calculated value instead of city.totalLocalAreas
-      data: city.areas
+      totalAreas,
+      data: city.areas || [],
     });
+
   } catch (error) {
+    console.error("Get areas error:", error);
+
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 };
@@ -357,29 +430,55 @@ export const getAreasByCity = async (req, res) => {
 // Get total cities and areas count
 export const getStatistics = async (req, res) => {
   try {
+
+    console.log("City statistics API called");
+
+
     const cities = await City.find();
-    
+
+
     const totalCities = cities.length;
-    const totalAreas = cities.reduce((sum, city) => sum + city.totalLocalAreas, 0);
-    const activeCities = cities.filter(city => city.isActive).length;
-    
-    // Count active vs inactive areas
+
+
+    const totalAreas = cities.reduce(
+      (sum, city) => sum + (city.areas?.length || 0),
+      0
+    );
+
+
+    const activeCities = cities.filter(
+      city => city.isActive
+    ).length;
+
+
     let activeAreas = 0;
     let inactiveAreas = 0;
-    
+
+
     cities.forEach(city => {
-      city.areas.forEach(area => {
-        if (area.status === "active") {
+
+      const areas = city.areas || [];
+
+
+      areas.forEach(area => {
+
+        if(area.status === "active"){
           activeAreas++;
-        } else {
+        }
+        else{
           inactiveAreas++;
         }
+
       });
+
     });
-    
+
+
     res.status(200).json({
-      success: true,
-      data: {
+
+      success:true,
+
+      data:{
         totalCities,
         totalAreas,
         activeCities,
@@ -387,12 +486,26 @@ export const getStatistics = async (req, res) => {
         activeAreas,
         inactiveAreas
       }
+
     });
-  } catch (error) {
+
+
+  } catch(error){
+
+    console.error(
+      "Statistics error:",
+      error
+    );
+
+
     res.status(500).json({
-      success: false,
-      message: error.message
+
+      success:false,
+
+      message:error.message
+
     });
+
   }
 };
 
@@ -506,19 +619,47 @@ export const getCitiesByStatus = async (req, res) => {
 // Get active cities only (for dropdowns, forms, etc.)
 export const getActiveCities = async (req, res) => {
   try {
-    const cities = await City.find({ isActive: true })
-      .select('cityName pinCode totalLocalAreas')
-      .sort({ cityName: 1 });
-    
+    const requiredCities = [
+      "Mumbai",
+      "Delhi NCR",
+      "Bengaluru",
+      "Hyderabad",
+      "Chennai",
+      "Kolkata",
+      "Pune",
+      "Gurugram",
+      "Noida",
+      "Ahmedabad",
+      "Goa",
+      "Visakhapatnam",
+      "Mysore",
+    ];
+
+    const cities = await City.find({
+      isActive: true,
+      cityName: { $in: requiredCities },
+    }).select(
+      "cityName cityImage pinCode totalLocalAreas proCount"
+    );
+
+    const orderedCities = requiredCities
+      .map((name) =>
+        cities.find(
+          (city) =>
+            city.cityName.trim().toLowerCase() === name.toLowerCase()
+        )
+      )
+      .filter(Boolean);
+
     res.status(200).json({
       success: true,
-      count: cities.length,
-      data: cities
+      count: orderedCities.length,
+      data: orderedCities,
     });
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 };
@@ -593,22 +734,26 @@ export const bulkUpdateCitiesStatus = async (req, res) => {
 export const getPublicActiveCities = async (req, res) => {
   try {
     const cities = await City.find({ isActive: true })
-      .select('cityName pinCode totalLocalAreas isActive')
+      .select(
+        "cityName cityImage pinCode totalLocalAreas proCount isActive"
+      )
       .sort({ cityName: 1 });
-    
+
     res.status(200).json({
       success: true,
       count: cities.length,
-      data: cities
+      data: cities,
     });
   } catch (error) {
+    console.error("Public cities error:", error);
+
     res.status(500).json({
       success: false,
-      message: error.message
-    });
+      message: error.message,
+    }); 
   }
 };
-
+ 
 // Public: Search cities
 export const publicSearchCities = async (req, res) => {
   try {

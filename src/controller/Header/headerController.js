@@ -70,10 +70,20 @@ export const upsertHeader = async (req, res) => {
 
 //get-header
 export const getHeader = async (req, res) => {
+  console.log("✅ getHeader API hit");
+
   try {
     const header = await Header.findOne();
-    res.status(200).json({ success: true, data: header });
+
+    res.status(200).json({
+      success: true,
+      data: header,
+    });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error(error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 };

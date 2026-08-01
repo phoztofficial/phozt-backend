@@ -32,21 +32,38 @@ const citySchema = new mongoose.Schema(
       unique: true,
       trim: true
     },
+
     isActive: {
       type: Boolean,
       default: true
     },
+
     totalLocalAreas: {
       type: Number,
       default: 0,
       min: 0
     },
+
     pinCode: {
       type: String,
       required: true,
       trim: true
     },
-    areas: [areaSchema]
+
+    cityImage: {
+      type: String,
+      default: ""
+    },
+
+    proCount: {
+      type: Number,
+      default: 0
+    },
+
+    areas: {
+      type: [areaSchema],
+      default: []
+    }
   },
   {
     timestamps: true
@@ -57,4 +74,4 @@ const citySchema = new mongoose.Schema(
 
 const City = mongoose.model("City", citySchema);
 
-export default City;
+export default City; 
