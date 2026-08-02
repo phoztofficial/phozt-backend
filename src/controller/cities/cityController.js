@@ -1,5 +1,5 @@
 import City from "../../model/cityModel.js";
-
+import { uploadImageToCloudinary } from "../../config/cloudinaryUpload.js";
 // **City CRUD Operations**
 
 // Create a new city
@@ -34,12 +34,22 @@ const existingCity = await City.findOne({
       });
     }
 
-    let cityImage = "";
+let cityImage = "";
 
-    if (req.file) {
-      const base64 = req.file.buffer.toString("base64");
-      cityImage = `data:${req.file.mimetype};base64,${base64}`;
-    }
+if (req.file) {
+  try {
+    const result = await uploadImageToCloudinary(
+      req.file.buffer,
+      "cities"
+    );
+    cityImage = result.secure_url;
+  } catch (err) {
+    return res.status(400).json({
+      success: false,
+      message: "Failed to upload city image",
+    });
+  }
+}
 
     const cityData = {
       cityName,
@@ -172,10 +182,22 @@ if (updateData.cityName) {
     }
 
     // If a new image is uploaded, replace the old one
+   // If a new image is uploaded, replace the old one
     if (req.file) {
-      const base64 = req.file.buffer.toString("base64");
-      updateData.cityImage = `data:${req.file.mimetype};base64,${base64}`;
+      try {
+        const result = await uploadImageToCloudinary(
+          req.file.buffer,
+          "cities"
+        );
+        updateData.cityImage = result.secure_url;
+      } catch (err) {
+        return res.status(400).json({
+          success: false,
+          message: "Failed to upload city image",
+        });
+      }
     }
+    
 if(updateData.cityName){
 
  const duplicateCity = await City.findOne({
@@ -618,46 +640,18 @@ export const getCitiesByStatus = async (req, res) => {
 
 // Get active cities only (for dropdowns, forms, etc.)
 export const getActiveCities = async (req, res) => {
-     console.log("🔵 getActiveCities HIT", new Date().toISOString());
-     try {
-    const requiredCities = [
-      "Mumbai",
-      "Delhi NCR",
-      "Bengaluru",
-      "Hyderabad",
-      "Chennai",
-      "Kolkata",
-      "Pune",
-      "Gurugram",
-      "Noida",
-      "Ahmedabad",
-      "Goa",
-      "Visakhapatnam",
-      "Mysore",
-    ];
-
-    const cities = await City.find({
-      isActive: true,
-      cityName: { $in: requiredCities },
-    }).select(
-      "cityName cityImage pinCode totalLocalAreas proCount"
-    );
-
-    const orderedCities = requiredCities
-      .map((name) =>
-        cities.find(
-          (city) =>
-            city.cityName.trim().toLowerCase() === name.toLowerCase()
-        )
-      )
-      .filter(Boolean);
+  try {
+    const cities = await City.find({ isActive: true })
+      .select("cityName cityImage pinCode totalLocalAreas proCount")
+      .sort({ cityName: 1 });
 
     res.status(200).json({
       success: true,
-      count: orderedCities.length,
-      data: orderedCities,
+      count: cities.length,
+      data: cities,
     });
   } catch (error) {
+    console.error("Get active cities error:", error);
     res.status(500).json({
       success: false,
       message: error.message,
