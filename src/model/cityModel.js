@@ -63,7 +63,8 @@ const citySchema = new mongoose.Schema(
     areas: {
       type: [areaSchema],
       default: []
-    }
+    },
+    
   },
   {
     timestamps: true

@@ -1,5 +1,6 @@
 import City from "../../model/cityModel.js";
 import { uploadImageToCloudinary } from "../../config/cloudinaryUpload.js";
+import geoip from "geoip-lite";
 // **City CRUD Operations**
 
 // Create a new city
@@ -79,7 +80,7 @@ if (req.file) {
     });
   }
 };
-// Get all cities
+
 // Get all cities
 // [SERVER] controller — getAllCities, corrected
 export const getAllCities = async (req, res) => {
@@ -197,7 +198,7 @@ if (updateData.cityName) {
         });
       }
     }
-    
+
 if(updateData.cityName){
 
  const duplicateCity = await City.findOne({
@@ -831,6 +832,133 @@ export const getPublicAreasByCity = async (req, res) => {
     res.status(500).json({
       success: false,
       message: error.message
+    });
+  }
+};
+
+export const detectUserCity = async (req, res) => {
+  try {
+    // Get visitor IP
+    let ip =
+      req.headers["x-forwarded-for"] ||
+      req.headers["x-real-ip"] ||
+      req.socket.remoteAddress ||
+      req.connection.remoteAddress;
+
+    if (Array.isArray(ip)) {
+      ip = ip[0];
+    }
+
+    if (ip?.includes(",")) {
+      ip = ip.split(",")[0].trim();
+    }
+
+    if (ip?.startsWith("::ffff:")) {
+      ip = ip.replace("::ffff:", "");
+    }
+
+    console.log("Visitor IP:", ip);
+
+    // Localhost cannot be detected
+    if (
+      ip === "::1" ||
+      ip === "127.0.0.1" ||
+      ip === "::ffff:127.0.0.1"
+    ) {
+      return res.json({
+        success: false,
+        message: "Running on localhost.",
+      });
+    }
+
+    // Lookup city
+const geo = geoip.lookup(ip);    
+
+    console.log("Geo Result:", geo);
+
+    if (!geo) {
+      return res.json({
+        success: false,
+        message: "Geo lookup failed.",
+      });
+    }
+
+    if (!geo.city) {
+      return res.json({
+        success: false,
+        message: "City not found from IP.",
+      });
+    }
+
+    console.log("Detected Geo City:", geo.city);
+
+    const city = await City.findOne({
+      cityName: {
+        $regex: `^${geo.city}$`,
+        $options: "i",
+      },
+      isActive: true,
+    });
+
+    console.log("Mongo Result:", city);
+
+    if (!city) {
+      return res.json({
+        success: false,
+        message: `City '${geo.city}' not found in database.`,
+      });
+    }
+
+    return res.json({
+      success: true,
+      data: city,
+    });
+  } catch (err) {
+    console.error("Detect City Error:", err);
+
+    return res.status(500).json({
+      success: false,
+      message: err.message,
+    });
+  }
+};
+
+export const detectCity = async (req, res) => {
+  try {
+    const { cityName } = req.body;
+
+    if (!cityName) {
+      return res.status(400).json({
+        success: false,
+        message: "cityName is required",
+      });
+    }
+
+    const city = await City.findOne({
+      cityName: {
+        $regex: `^${cityName}$`,
+        $options: "i",
+      },
+      isActive: true,
+    });
+
+    if (!city) {
+      return res.status(404).json({
+        success: false,
+        message: "City not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: city,
+    });
+  } catch (err) {
+    console.error(err);
+
+    res.status(500).json({
+      success: false,
+      message: err.message,
     });
   }
 };

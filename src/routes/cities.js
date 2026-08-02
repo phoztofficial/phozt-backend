@@ -24,6 +24,8 @@ import {
   publicSearchCities,
   getPublicCityById,
   getPublicAreasByCity,
+  detectUserCity,
+  detectCity,
 } from "../controller/cities/cityController.js";
 
 const router = express.Router();
@@ -52,6 +54,8 @@ router.get("/cities-paginated", getCitiesWithPagination);
 // Get city by ID
 router.get("/city/:id", getCityById);
 
+router.post("/detect-city", detectCity);
+router.get("/detect-user-city", detectUserCity);
 // Update city
 router.put(
   "/update-city/:id",
