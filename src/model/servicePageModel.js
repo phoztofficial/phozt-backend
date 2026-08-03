@@ -79,7 +79,9 @@ const ServicePageSchema = new mongoose.Schema(
     seo: {
       metaTitle: String,
       metaDescription: String,
-      focusedKeyword: String
+      focusedKeyword: String,
+      ogImage: String,
+      seoContentHtml: String // rich text block at bottom of page
     },
 
     /* =====================
@@ -290,9 +292,46 @@ const ServicePageSchema = new mongoose.Schema(
         }
       ]
     },
-    
+
     /* =====================
-       ADDED: Content last updated
+       TAB 11: LEGACY / HERO & CATEGORY PACKAGES
+    ====================== */
+    slug: {
+      type: String
+    },
+    navLabel: {
+      type: String
+    },
+    hero: {
+      heading: String,
+      subheading: String,
+      searchPlaceholder: String,
+      defaultLocation: String,
+    },
+    trustBadges: [
+      {
+        icon: String,
+        value: String,
+        label: String
+      }
+    ],
+    packages: [
+      {
+        category: String,       // "CORPORATE" | "WEDDING"
+        icon: String,
+        title: String,
+        description: String,
+        eventsCount: String,
+        durationRange: String,
+        startingPrice: String,
+        includedServices: [String],
+        rating: Number,
+        reviewCount: Number,
+      }
+    ],
+
+    /* =====================
+       CONTENT TIMESTAMP
     ====================== */
     contentLastUpdated: {
       type: Date,
@@ -304,4 +343,4 @@ const ServicePageSchema = new mongoose.Schema(
   }
 );
 
-export default mongoose.model("ServicePage", ServicePageSchema);
+export default mongoose.models.ServicePage || mongoose.model("ServicePage", ServicePageSchema);

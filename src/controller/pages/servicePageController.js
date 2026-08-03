@@ -1,7 +1,10 @@
+// [SERVER] controller/pages/servicePageController.js
+
 import ServicePage from '../../model/servicePageModel.js';
 import City from '../../model/cityModel.js';
 import { uploadImageToCloudinary } from '../../config/cloudinaryUpload.js';
 import mongoose from 'mongoose';
+import sanitizeHtml from 'sanitize-html';
 
 const clampNumber = (value, min, max, fallback = null) => {
   if (value === '' || value === null || value === undefined) return fallback;
@@ -9,6 +12,15 @@ const clampNumber = (value, min, max, fallback = null) => {
   if (!Number.isFinite(number)) return fallback;
   return Math.min(Math.max(number, min), max);
 };
+
+// Sanitizes rich-text HTML coming from the admin's RichTextEditor before it's
+// ever saved — allows only the tags the editor's toolbar can actually produce
+// (bold, italic, lists, H2), strips everything else (scripts, styles, etc.)
+const cleanHtml = (html) =>
+  sanitizeHtml(html || '', {
+    allowedTags: ['p', 'h2', 'strong', 'em', 'ul', 'ol', 'li', 'br'],
+    allowedAttributes: {},
+  });
 
 const normalizeFaqs = (faqs = []) =>
   Array.isArray(faqs)
@@ -198,6 +210,8 @@ export const createServicePage = async (req, res) => {
     }
 
     // Process content sections - NEW SECTION ADDED
+    // NOTE: mainDescription and section.paragraph are HTML from the admin's
+    // RichTextEditor — sanitized here before ever reaching the database.
     let processedContent = {
       mainHeading: '',
       mainTitle: '',
@@ -214,7 +228,7 @@ export const createServicePage = async (req, res) => {
       processedContent = {
         mainHeading: content?.mainHeading?.trim() || '',
         mainTitle: content?.mainTitle?.trim() || '',
-        mainDescription: content?.mainDescription?.trim() || '',
+        mainDescription: cleanHtml(content?.mainDescription),
         subDescription: content?.subDescription?.trim() || '',
         sections: []
       };
@@ -233,7 +247,7 @@ export const createServicePage = async (req, res) => {
 
           const processedSection = {
             heading: section.heading?.trim() || '',
-            paragraph: section.paragraph?.trim() || '',
+            paragraph: cleanHtml(section.paragraph),
             points: []
           };
 
@@ -1217,6 +1231,8 @@ export const updateServicePage = async (req, res) => {
     }
 
     // Process content sections for update - UPDATED SECTION
+    // NOTE: mainDescription and section.paragraph are HTML from the admin's
+    // RichTextEditor — sanitized here before ever reaching the database.
     let processedContent = {
       mainHeading: '',
       mainTitle: '',
@@ -1233,7 +1249,9 @@ export const updateServicePage = async (req, res) => {
       processedContent = {
         mainHeading: content?.mainHeading?.trim() || existingServicePage.content?.mainHeading || '',
         mainTitle: content?.mainTitle?.trim() || existingServicePage.content?.mainTitle || '',
-        mainDescription: content?.mainDescription?.trim() || existingServicePage.content?.mainDescription || '',
+        mainDescription: content?.mainDescription !== undefined
+          ? cleanHtml(content.mainDescription)
+          : existingServicePage.content?.mainDescription || '',
         subDescription: content?.subDescription?.trim() || existingServicePage.content?.subDescription || '',
         sections: []
       };
@@ -1252,7 +1270,7 @@ export const updateServicePage = async (req, res) => {
 
           const processedSection = {
             heading: section.heading?.trim() || '',
-            paragraph: section.paragraph?.trim() || '',
+            paragraph: cleanHtml(section.paragraph),
             points: []
           };
 
@@ -1426,16 +1444,18 @@ export const updateServicePage = async (req, res) => {
     }
 
     // Update content with merged data - UPDATED SECTION
+    // NOTE: mainDescription and section.paragraph are HTML from the admin's
+    // RichTextEditor — sanitized here before ever reaching the database.
     if (content) {
       updateData.content = {
         mainHeading: content.mainHeading !== undefined ? content.mainHeading.trim() : existingServicePage.content.mainHeading,
         mainTitle: content.mainTitle !== undefined ? content.mainTitle.trim() : existingServicePage.content.mainTitle,
-        mainDescription: content.mainDescription !== undefined ? content.mainDescription.trim() : existingServicePage.content.mainDescription,
+        mainDescription: content.mainDescription !== undefined ? cleanHtml(content.mainDescription) : existingServicePage.content.mainDescription,
         subDescription: content.subDescription !== undefined ? content.subDescription.trim() : existingServicePage.content.subDescription,
         sections: Array.isArray(content.sections)
           ? content.sections.map(section => ({
             heading: section.heading?.trim() || '',
-            paragraph: section.paragraph?.trim() || '',
+            paragraph: cleanHtml(section.paragraph),
             points: Array.isArray(section.points)
               ? section.points.map(p => p?.trim()).filter(p => p)
               : []

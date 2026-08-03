@@ -1,4 +1,5 @@
 import Mentor from "../../model/mentorModel.js";
+import { uploadImageToCloudinary } from "../../config/cloudinaryUpload.js";
 
 export const getPublicMentors = async (req, res) => {
   try {
@@ -42,5 +43,33 @@ export const deleteMentor = async (req, res) => {
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const uploadMentorAvatar = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "No image uploaded",
+      });
+    }
+
+    const result = await uploadImageToCloudinary(
+      req.file.buffer,
+      "phozt/mentors"
+    );
+
+    return res.status(200).json({
+      success: true,
+      url: result.secure_url,
+    });
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Image upload failed",
+    });
   }
 };

@@ -1,10 +1,10 @@
-
-
+// [SERVER] controller/pages/homePageController.js
 
 import HomePage from '../../model/homePageModel.js';
 import City from '../../model/cityModel.js';
 import Event from '../../model/eventModel.js';
 import { uploadImageToCloudinary } from '../../config/cloudinaryUpload.js';
+import sanitizeHtml from 'sanitize-html';
 
 const clampNumber = (value, min, max, fallback = null) => {
   if (value === '' || value === null || value === undefined) return fallback;
@@ -13,6 +13,14 @@ const clampNumber = (value, min, max, fallback = null) => {
   return Math.min(Math.max(number, min), max);
 };
 
+// Sanitizes rich-text HTML coming from the admin's RichTextEditor before it's
+// ever saved — allows only the tags the editor's toolbar can actually produce
+// (bold, italic, lists, H2), strips everything else (scripts, styles, etc.)
+const cleanHtml = (html) =>
+  sanitizeHtml(html || '', {
+    allowedTags: ['p', 'h2', 'strong', 'em', 'ul', 'ol', 'li', 'br'],
+    allowedAttributes: {},
+  });
 
 const normalizeFaqs = (faqs = []) =>
   Array.isArray(faqs)
@@ -288,15 +296,17 @@ export const createHomePage = async (req, res) => {
     }
 
     // Create content object with correct structure (KEEP NEW STRUCTURE)
+    // NOTE: mainDescription and section.paragraph are HTML from the admin's
+    // RichTextEditor — sanitized here before ever reaching the database.
     const contentObject = {
       mainHeading: content?.mainHeading?.trim() || '',
       mainTitle: content?.mainTitle?.trim() || '',
-      mainDescription: content?.mainDescription?.trim() || '',
+      mainDescription: cleanHtml(content?.mainDescription),
       subDescription: content?.subDescription?.trim() || '',
       sections: Array.isArray(content?.sections)
         ? content.sections.map((section) => ({
           heading: section?.heading?.trim() || '',
-          paragraph: section?.paragraph?.trim() || '',
+          paragraph: cleanHtml(section?.paragraph),
           points: Array.isArray(section?.points)
             ? section.points.map((p) => p?.trim()).filter(Boolean)
             : [],
@@ -873,17 +883,6 @@ export const getHomePageByLocation = async (req, res) => {
  * @route   PUT /api/homepages/:id
  * @access  Private
  */
-/**
- * @desc    Update homepage by ID
- * @route   PUT /api/homepages/:id
- * @access  Private
- */
-/**
- * @desc    Update homepage by ID
- * @route   PUT /api/homepages/:id
- * @access  Private
- */
-    // Update homepage document
 export const updateHomePage = async (req, res) => {
   try {
     const { id } = req.params;
@@ -1183,6 +1182,8 @@ export const updateHomePage = async (req, res) => {
 
     // ======================
     // Content
+    // NOTE: mainDescription and section.paragraph hold HTML from the admin's
+    // RichTextEditor — sanitized here before ever reaching the database.
     // ======================
 
     updateData.content = {
@@ -1195,8 +1196,9 @@ export const updateHomePage = async (req, res) => {
         existingHomePage.content.mainTitle,
 
       mainDescription:
-        content.mainDescription?.trim() ??
-        existingHomePage.content.mainDescription,
+        content.mainDescription !== undefined
+          ? cleanHtml(content.mainDescription)
+          : existingHomePage.content.mainDescription,
 
       subDescription:
         content.subDescription?.trim() ??
@@ -1205,7 +1207,7 @@ export const updateHomePage = async (req, res) => {
       sections: Array.isArray(content.sections)
         ? content.sections.map((section) => ({
             heading: section.heading?.trim() || "",
-            paragraph: section.paragraph?.trim() || "",
+            paragraph: cleanHtml(section.paragraph),
             points: Array.isArray(section.points)
               ? section.points
                   .map((p) => p?.trim())
