@@ -2336,3 +2336,104 @@ export const getServiceVendorBySlug = async (req, res) => {
     });
   }
 };
+
+export const searchServicePages = async (req, res) => {
+  try {
+    const { query = "" } = req.query;
+
+    if (!query.trim()) {
+      return res.json({
+        success: true,
+        data: [],
+      });
+    }
+
+    // Split into words
+    const words = query
+      .toLowerCase()
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    const regexes = words.map((word) => new RegExp(word, "i"));
+
+    const pages = await ServicePage.find({
+      status: "Published",
+      $or: regexes.flatMap((regex) => [
+        { "basicInfo.pageTitle": regex },
+        { "basicInfo.slugUrl": regex },
+        { "seo.focusedKeyword": regex },
+        { "content.mainHeading": regex },
+        { "content.mainTitle": regex },
+        { "content.mainDescription": regex },
+        { "content.sections.title": regex },
+        { "content.sections.description": regex },
+        { "faqs.question": regex },
+        { "faqs.answer": regex },
+        { "reviews.review": regex },
+      ]),
+    });
+
+    // ---------- Ranking ----------
+    const ranked = pages
+      .map((page) => {
+        let score = 0;
+
+        const title =
+          page.basicInfo?.pageTitle?.toLowerCase() || "";
+
+        const slug =
+          page.basicInfo?.slugUrl?.toLowerCase() || "";
+
+        const keyword =
+          page.seo?.focusedKeyword?.toLowerCase() || "";
+
+        const heading =
+          page.content?.mainHeading?.toLowerCase() || "";
+
+        const description =
+          page.content?.mainDescription?.toLowerCase() || "";
+
+        words.forEach((word) => {
+          if (title.includes(word)) score += 100;
+          if (slug.includes(word)) score += 90;
+          if (keyword.includes(word)) score += 80;
+          if (heading.includes(word)) score += 70;
+          if (description.includes(word)) score += 50;
+
+          page.faqs?.forEach((faq) => {
+            if (faq.question?.toLowerCase().includes(word))
+              score += 25;
+
+            if (faq.answer?.toLowerCase().includes(word))
+              score += 15;
+          });
+
+          page.reviews?.forEach((review) => {
+            if (review.review?.toLowerCase().includes(word))
+              score += 10;
+          });
+        });
+
+        return {
+          score,
+          page,
+        };
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((x) => x.page);
+
+    res.json({
+      success: true,
+      data: ranked,
+    });
+  } catch (err) {
+    console.error(err);
+
+    res.status(500).json({
+      success: false,
+      message: err.message,
+    });
+  }
+};

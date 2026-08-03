@@ -31,6 +31,7 @@ import {
   getServicePageBySlug,
   getServicePageByLocation,
   getServicePageByBasicInfoSlug,
+  searchServicePages,
   updateServicePage,
   updateServicePageStatus,
   deleteServicePage,
@@ -208,38 +209,70 @@ router.post('/:id/reviews', adminAuth, addReview);
 router.put('/:id/reviews/:reviewId', adminAuth, updateReview);
 router.delete('/:id/reviews/:reviewId', adminAuth, deleteReview);
 router.patch('/:id/reviews/:reviewId/display', adminAuth, toggleReviewDisplay);
-
 // =====================
 // SERVICE PAGE ROUTES
 // =====================
 
 // Service Page CRUD Routes
-router.get('/service/all', getAllServicePages);
-router.get('/service/stats', getServicePageStats);
+router.get("/service/all", getAllServicePages);
+router.get("/service/stats", getServicePageStats);
 
-// ✅ SERVICE VENDOR ROUTE - MUST COME BEFORE SERVICE :id ROUTE
-router.get('/service/vendor/:vendorSlug', getServiceVendorBySlug);
+// Search route MUST come first
+router.get("/service/search", searchServicePages);
 
-// Other service page routes
-router.get('/service/:id', getServicePageById);
-router.get('/service/slug/:slug', getServicePageBySlug);
-router.get('/service/location/:cityId', getServicePageByLocation);
-router.get('/service/slug-url/:slugUrl', getServicePageByBasicInfoSlug);
+// Vendor route
+router.get("/service/vendor/:vendorSlug", getServiceVendorBySlug);
 
-// Service Page POST, PUT, DELETE routes
-router.post('/service/create', adminAuth, pageUpload, validateVendorPortfolioTotals, createServicePage);
-router.put('/service/:id', adminAuth, pageUpload, validateVendorPortfolioTotals, updateServicePage);
-router.patch('/service/:id/status', adminAuth, updateServicePageStatus);
-router.delete('/service/:id', adminAuth, deleteServicePage);
-router.delete('/service/bulk/delete', adminAuth, bulkDeleteServicePages);
-router.post('/service/:id/duplicate', adminAuth, duplicateServicePage);
+// Slug routes
+router.get("/service/slug-url/:slugUrl", getServicePageByBasicInfoSlug);
+router.get("/service/slug/:slug", getServicePageBySlug);
+router.get("/service/location/:cityId", getServicePageByLocation);
 
-// Service Page Review Management Routes
-router.post('/service/:id/reviews', adminAuth, addServiceReview);
-router.put('/service/:id/reviews/:reviewId', adminAuth, updateServiceReview);
-router.delete('/service/:id/reviews/:reviewId', adminAuth, deleteServiceReview);
+// ID route MUST BE LAST among GET routes
+router.get("/service/:id", getServicePageById);
+
+// Service Page POST, PUT, DELETE
+router.post(
+  "/service/create",
+  adminAuth,
+  pageUpload,
+  validateVendorPortfolioTotals,
+  createServicePage
+);
+
+router.put(
+  "/service/:id",
+  adminAuth,
+  pageUpload,
+  validateVendorPortfolioTotals,
+  updateServicePage
+);
+
+router.patch("/service/:id/status", adminAuth, updateServicePageStatus);
+
+router.delete("/service/:id", adminAuth, deleteServicePage);
+
+router.delete("/service/bulk/delete", adminAuth, bulkDeleteServicePages);
+
+router.post("/service/:id/duplicate", adminAuth, duplicateServicePage);
+
+// Reviews
+router.post("/service/:id/reviews", adminAuth, addServiceReview);
+
+router.put(
+  "/service/:id/reviews/:reviewId",
+  adminAuth,
+  updateServiceReview
+);
+
+router.delete(
+  "/service/:id/reviews/:reviewId",
+  adminAuth,
+  deleteServiceReview
+);
+
 router.patch(
-  '/service/:id/reviews/:reviewId/display',
+  "/service/:id/reviews/:reviewId/display",
   adminAuth,
   toggleServiceReviewDisplay
 );

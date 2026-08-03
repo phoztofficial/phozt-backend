@@ -19,11 +19,12 @@ const courseSchema = new mongoose.Schema(
       type: String,
       default: "Online + Live",
     },
-    features: [
-      {
-        type: String,
-      },
-    ],
+   features: {
+  type: [String],
+  default: [
+    "Certificate"
+  ],
+},
     icon: {
       type: String,
       default: "Camera",
