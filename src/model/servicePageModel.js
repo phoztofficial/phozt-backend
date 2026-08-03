@@ -309,11 +309,11 @@ const ServicePageSchema = new mongoose.Schema(
       defaultLocation: String,
     },
     trustBadges: [
-      {
+      { 
         icon: String,
         value: String,
         label: String
-      }
+      } 
     ],
     packages: [
       {
