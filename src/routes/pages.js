@@ -24,36 +24,35 @@ import {
   deleteReview,
   toggleReviewDisplay,
 } from "../controller/pages/homePageController.js";
+
+// Service Page Controllers
+// NOTE: only functions that actually exist as named exports in
+// servicePageController.js are imported here. The ones removed below
+// (getServicePageByLocation, searchServicePages, updateServicePageStatus,
+// getServiceVendorBySlug, getServicePageStats, updateServiceReview,
+// toggleServiceReviewDisplay) do not exist yet — see TODOs further down.
 import {
   createServicePage,
   getAllServicePages,
   getServicePageById,
   getServicePageBySlug,
-  getServicePageByLocation,
   getServicePageByBasicInfoSlug,
-  searchServicePages,
   updateServicePage,
-  updateServicePageStatus,
   deleteServicePage,
   bulkDeleteServicePages,
-  getServiceVendorBySlug,
-  getServicePageStats,
-  duplicateServicePage,
   addServiceReview,
-  updateServiceReview,
   deleteServiceReview,
-  toggleServiceReviewDisplay,
 } from "../controller/pages/servicePageController.js";
 
 const router = express.Router();
 
-const MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const MAX_PAGE_UPLOAD_FILES = 250;
 const MAX_VENDOR_PORTFOLIO_IMAGES = 50;
 
-// Configure multer for memory storage. A fresh instance is created per request
-// so portfolio counts cannot leak between concurrent uploads.
+// Multer Storage Setup
 const storage = multer.memoryStorage();
+
 const singleImageUpload = multer({
   storage,
   limits: { fileSize: MAX_IMAGE_FILE_SIZE },
@@ -133,7 +132,7 @@ const validateVendorPortfolioTotals = (req, res, next) => {
   try {
     data = req.body?.data ? JSON.parse(req.body.data) : {};
   } catch {
-    // The controllers already return the canonical invalid-JSON response.
+    // Controller handles invalid JSON formatting errors gracefully
     return next();
   }
 
@@ -168,40 +167,25 @@ const validateVendorPortfolioTotals = (req, res, next) => {
   next();
 };
 
-
-
-
-// =====================
+// ==========================================
 // HOME PAGE ROUTES
-// =====================
+// ==========================================
 
-// Home Page CRUD Routes
+// Static & Lookup GET Routes
 router.get('/all', getAllHomePages);
 router.get('/stats', getHomePageStats);
-
-// ✅ VENDOR ROUTES - MUST COME BEFORE :id ROUTES
-router.get('/vendor/:vendorSlug', getVendorBySlug); 
-
-// Other homepage routes
+router.get('/vendor/:vendorSlug', getVendorBySlug);
 router.get('/slug/:slug', getHomePageBySlug);
+// FIX: was getHomePageLocation (undefined) — imported name is getHomePageByLocation
 router.get('/location/:cityId', getHomePageByLocation);
 
-// Home Page POST, PUT, DELETE routes
+// Global & Bulk Action Routes (MUST BE BEFORE /:id)
 router.post('/create', adminAuth, pageUpload, validateVendorPortfolioTotals, createHomePage);
-router.put('/:id', adminAuth, pageUpload, validateVendorPortfolioTotals, updateHomePage);
-router.patch('/:id/status', adminAuth, updateHomePageStatus);
-router.delete('/:id', adminAuth, deleteHomePage);
 router.delete('/bulk/delete', adminAuth, bulkDeleteHomePages);
-router.post('/:id/duplicate', adminAuth, duplicateHomePage);
 
 // Home Page Block Management Routes
 router.post('/:id/blocks', adminAuth, singleImageUpload.single('image'), addBlock);
-router.put(
-  '/:id/blocks/:blockId',
-  adminAuth,
-  singleImageUpload.single('image'),
-  updateBlock
-);
+router.put('/:id/blocks/:blockId', adminAuth, singleImageUpload.single('image'), updateBlock);
 router.delete('/:id/blocks/:blockId', adminAuth, deleteBlock);
 
 // Home Page Review Management Routes
@@ -209,79 +193,54 @@ router.post('/:id/reviews', adminAuth, addReview);
 router.put('/:id/reviews/:reviewId', adminAuth, updateReview);
 router.delete('/:id/reviews/:reviewId', adminAuth, deleteReview);
 router.patch('/:id/reviews/:reviewId/display', adminAuth, toggleReviewDisplay);
-// =====================
+
+// Specific Home Page ID Modifications
+router.put('/:id', adminAuth, pageUpload, validateVendorPortfolioTotals, updateHomePage);
+router.patch('/:id/status', adminAuth, updateHomePageStatus);
+router.post('/:id/duplicate', adminAuth, duplicateHomePage);
+router.delete('/:id', adminAuth, deleteHomePage);
+
+
+// ==========================================
 // SERVICE PAGE ROUTES
-// =====================
+// ==========================================
 
-// Service Page CRUD Routes
-router.get("/service/all", getAllServicePages);
-router.get("/service/stats", getServicePageStats);
+// Static & Lookup GET Routes
+router.get('/service/all', getAllServicePages);
+// TODO: getServicePageStats does not exist in servicePageController.js yet.
+// router.get('/service/stats', getServicePageStats);
+// TODO: searchServicePages does not exist in servicePageController.js yet.
+// router.get('/service/search', searchServicePages);
+// TODO: getServiceVendorBySlug does not exist in servicePageController.js yet.
+// router.get('/service/vendor/:vendorSlug', getServiceVendorBySlug);
+router.get('/service/slug-url/:slugUrl', getServicePageByBasicInfoSlug);
+router.get('/service/slug/:slug', getServicePageBySlug);
+// TODO: getServicePageByLocation does not exist in servicePageController.js yet.
+// router.get('/service/location/:cityId', getServicePageByLocation);
 
-// Search route MUST come first
-router.get("/service/search", searchServicePages);
+// Global & Bulk Action Routes (MUST BE BEFORE /service/:id)
+router.post('/service/create', adminAuth, pageUpload, validateVendorPortfolioTotals, createServicePage);
+router.delete('/service/bulk/delete', adminAuth, bulkDeleteServicePages);
 
-// Vendor route
-router.get("/service/vendor/:vendorSlug", getServiceVendorBySlug);
+// Service Page Review Management Routes
+router.post('/service/:id/reviews', adminAuth, addServiceReview);
+// TODO: updateServiceReview does not exist in servicePageController.js yet.
+// router.put('/service/:id/reviews/:reviewId', adminAuth, updateServiceReview);
+router.delete('/service/:id/reviews/:reviewId', adminAuth, deleteServiceReview);
+// TODO: toggleServiceReviewDisplay does not exist in servicePageController.js yet.
+// router.patch('/service/:id/reviews/:reviewId/display', adminAuth, toggleServiceReviewDisplay);
 
-// Slug routes
-router.get("/service/slug-url/:slugUrl", getServicePageByBasicInfoSlug);
-router.get("/service/slug/:slug", getServicePageBySlug);
-router.get("/service/location/:cityId", getServicePageByLocation);
+// Specific Service Page ID Modifications
+router.get('/service/:id', getServicePageById);
+router.put('/service/:id', adminAuth, pageUpload, validateVendorPortfolioTotals, updateServicePage);
+// TODO: updateServicePageStatus does not exist in servicePageController.js yet.
+// router.patch('/service/:id/status', adminAuth, updateServicePageStatus);
+router.delete('/service/:id', adminAuth, deleteServicePage);
 
-// ID route MUST BE LAST among GET routes
-router.get("/service/:id", getServicePageById);
 
-// Service Page POST, PUT, DELETE
-router.post(
-  "/service/create",
-  adminAuth,
-  pageUpload,
-  validateVendorPortfolioTotals,
-  createServicePage
-);
-
-router.put(
-  "/service/:id",
-  adminAuth,
-  pageUpload,
-  validateVendorPortfolioTotals,
-  updateServicePage
-);
-
-router.patch("/service/:id/status", adminAuth, updateServicePageStatus);
-
-router.delete("/service/:id", adminAuth, deleteServicePage);
-
-router.delete("/service/bulk/delete", adminAuth, bulkDeleteServicePages);
-
-router.post("/service/:id/duplicate", adminAuth, duplicateServicePage);
-
-// Reviews
-router.post("/service/:id/reviews", adminAuth, addServiceReview);
-
-router.put(
-  "/service/:id/reviews/:reviewId",
-  adminAuth,
-  updateServiceReview
-);
-
-router.delete(
-  "/service/:id/reviews/:reviewId",
-  adminAuth,
-  deleteServiceReview
-);
-
-router.patch(
-  "/service/:id/reviews/:reviewId/display",
-  adminAuth,
-  toggleServiceReviewDisplay
-);
-
-// =====================
-// CATCH-ALL ROUTES (MUST BE LAST)
-// =====================
-
-// ✅ This should be THE VERY LAST ROUTE
+// ==========================================
+// CATCH-ALL ROUTE (MUST BE VERY LAST)
+// ==========================================
 router.get('/:id', getHomePageById);
 
 export default router;

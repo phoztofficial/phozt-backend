@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import cors from "cors";
 import compression from "compression";
 
+import servicePageRoutes from "./routes/servicePageRoutes.js";
 import adminRoutes from "./routes/admin.js";
 import vendorRoutes from "./routes/vendor.js";
 import headerRoutes from "./routes/header.js";
@@ -17,6 +18,7 @@ import articleRoutes from "./routes/articles.js";
 import sitemapRouter from "./routes/sitemap.js";
 import courseRoutes from "./routes/course.js";
 import mentorRoutes from "./routes/mentor.js";
+
 
 
 dotenv.config();
@@ -116,10 +118,13 @@ app.use("/api/navigation", navigationRoutes);
 app.use("/api/footer", footerRoutes);
 app.use("/api/cities", citiesRoutes);
 app.use("/api/pages", pagesRoutes);
+app.use("/api/servicepages", servicePageRoutes);
+
 app.use("/api/public", publicRoutes);
 app.use("/api/articles", articleRoutes);
 app.use("/api", sitemapRouter);
 app.use("/api/course", courseRoutes);
+
 app.use("/api/mentor", mentorRoutes);
 
 /* ============================

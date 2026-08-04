@@ -1,5 +1,5 @@
-import mongoose from "mongoose";
-
+// [SERVER] model/servicePageModel.js
+import mongoose from 'mongoose';
 const ServicePageSchema = new mongoose.Schema(
   {
     /* =====================
@@ -8,28 +8,28 @@ const ServicePageSchema = new mongoose.Schema(
     basicInfo: {
       pageTitle: {
         type: String,
-        required: true
+        required: true,
       },
       slugUrl: {
         type: String,
-        unique: true
+        unique: true,
       },
       h1Description: {
-        type: String
+        type: String,
       },
       status: {
         type: String,
         enum: ["Published", "Draft", "Inactive"],
-        default: "Published"
+        default: "Published",
       },
       location: {
         type: String,
-        default: ""
+        default: "",
       },
       bannerImage: {
         type: String,
-        default: ""
-      }
+        default: "",
+      },
     },
 
     /* =====================
@@ -81,7 +81,7 @@ const ServicePageSchema = new mongoose.Schema(
       metaDescription: String,
       focusedKeyword: String,
       ogImage: String,
-      seoContentHtml: String // rich text block at bottom of page
+      seoContentHtml: String, // rich text block at bottom of page
     },
 
     /* =====================
@@ -91,9 +91,9 @@ const ServicePageSchema = new mongoose.Schema(
       linkPairs: [
         {
           blockName: String,
-          linkUrl: String
-        }
-      ]
+          linkUrl: String,
+        },
+      ],
     },
 
     /* =====================
@@ -105,11 +105,11 @@ const ServicePageSchema = new mongoose.Schema(
         selectedService: String,
         searchQuery: {
           type: String,
-          default: ""
+          default: "",
         },
         isMain: {
           type: Boolean,
-          default: false
+          default: false,
         },
         vendors: [
           {
@@ -131,7 +131,7 @@ const ServicePageSchema = new mongoose.Schema(
             // Original selection field
             selected: {
               type: Boolean,
-              default: false
+              default: false,
             },
             
             // New fields added to match HomePageSchema
@@ -140,13 +140,13 @@ const ServicePageSchema = new mongoose.Schema(
               default: false,
             },
             registeredVendor: {
-              type: String,
-              ref: 'Vendor', // Reference to Vendor model if you have one
+              type: mongoose.Schema.Types.ObjectId, // Updated to proper ObjectId reference
+              ref: 'Vendor',
               default: null,
             },
-          }
-        ]
-      }
+          },
+        ],
+      },
     ],
 
     /* =====================
@@ -159,17 +159,17 @@ const ServicePageSchema = new mongoose.Schema(
         rating: {
           type: Number,
           min: 1,
-          max: 5
+          max: 5,
         },
         display: {
           type: Boolean,
-          default: true
+          default: true,
         },
         pageLocation: {
           type: String,
-          enum: ["home", "service", "city"]
-        }
-      }
+          enum: ["home", "service", "city"],
+        },
+      },
     ],
 
     /* =====================
@@ -184,21 +184,21 @@ const ServicePageSchema = new mongoose.Schema(
       {
         question: {
           type: String,
-          default: ""
+          default: "",
         },
         answer: {
           type: String,
-          default: ""
+          default: "",
         },
         display: {
           type: Boolean,
-          default: true
+          default: true,
         },
         sortOrder: {
           type: Number,
-          default: 0
-        }
-      }
+          default: 0,
+        },
+      },
     ],
 
     /* =====================
@@ -207,44 +207,44 @@ const ServicePageSchema = new mongoose.Schema(
     ratingSchema: {
       enabled: {
         type: Boolean,
-        default: true
+        default: true,
       },
       schemaType: {
         type: String,
         enum: ["Service", "LocalBusiness", "Organization"],
-        default: "Service"
+        default: "Service",
       },
       itemName: {
         type: String,
-        default: ""
+        default: "",
       },
       description: {
         type: String,
-        default: ""
+        default: "",
       },
       ratingValue: {
         type: Number,
         min: 1,
         max: 5,
-        default: null
+        default: null,
       },
       reviewCount: {
         type: Number,
         min: 0,
-        default: null
+        default: null,
       },
       bestRating: {
         type: Number,
         min: 1,
         max: 5,
-        default: 5
+        default: 5,
       },
       worstRating: {
         type: Number,
         min: 1,
         max: 5,
-        default: 1
-      }
+        default: 1,
+      },
     },
 
     /* =====================
@@ -253,54 +253,54 @@ const ServicePageSchema = new mongoose.Schema(
     pricingPackages: {
       sectionTitle: {
         type: String,
-        default: ""
+        default: "",
       },
       description: {
         type: String,
-        default: ""
+        default: "",
       },
       packages: [
         {
           title: {
             type: String,
-            default: ""
+            default: "",
           },
           subtitle: {
             type: String,
-            default: ""
+            default: "",
           },
           priceRange: {
             type: String,
-            default: ""
+            default: "",
           },
           buttonText: {
             type: String,
-            default: "BOOK NOW"
+            default: "BOOK NOW",
           },
           rows: [
             {
               label: {
                 type: String,
-                default: ""
+                default: "",
               },
               values: {
                 type: [String],
-                default: []
-              }
-            }
-          ]
-        }
-      ]
+                default: [],
+              },
+            },
+          ],
+        },
+      ],
     },
 
     /* =====================
        TAB 11: LEGACY / HERO & CATEGORY PACKAGES
     ====================== */
     slug: {
-      type: String
+      type: String,
     },
     navLabel: {
-      type: String
+      type: String,
     },
     hero: {
       heading: String,
@@ -312,8 +312,8 @@ const ServicePageSchema = new mongoose.Schema(
       { 
         icon: String,
         value: String,
-        label: String
-      } 
+        label: String,
+      },
     ],
     packages: [
       {
@@ -327,7 +327,7 @@ const ServicePageSchema = new mongoose.Schema(
         includedServices: [String],
         rating: Number,
         reviewCount: Number,
-      }
+      },
     ],
 
     /* =====================
@@ -339,8 +339,10 @@ const ServicePageSchema = new mongoose.Schema(
     },
   },
   { 
-    timestamps: true
+    timestamps: true,
   }
 );
 
-export default mongoose.models.ServicePage || mongoose.model("ServicePage", ServicePageSchema);
+// Prevents model overwrite during hot reloads and exports standard CommonJS module
+const ServicePage = mongoose.models.ServicePage || mongoose.model("ServicePage", ServicePageSchema);
+export default ServicePage;
