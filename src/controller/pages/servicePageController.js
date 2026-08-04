@@ -3,7 +3,6 @@
 import ServicePage from '../../model/servicePageModel.js';
 import City from '../../model/cityModel.js';
 import { uploadImageToCloudinary } from '../../config/cloudinaryUpload.js';
-import mongoose from 'mongoose';
 import sanitizeHtml from 'sanitize-html';
 
 const clampNumber = (value, min, max, fallback = null) => {
@@ -348,7 +347,8 @@ export const createServicePage = async (req, res) => {
       pricingPackages: normalizePricingPackages(pricingPackages),
       services,
 
-packages: packages.map(pkg => ({
+packages: Array.isArray(packages)
+? packages.map(pkg => ({
     category: pkg.category || "",
     icon: pkg.icon || "",
     title: pkg.title || "",
@@ -361,7 +361,8 @@ packages: packages.map(pkg => ({
         : [],
     rating: Number(pkg.rating) || 0,
     reviewCount: Number(pkg.reviewCount) || 0,
-})),
+}))
+: [],
     });
     
 
