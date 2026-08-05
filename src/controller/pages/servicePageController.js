@@ -141,20 +141,21 @@ export const createServicePage = async (req, res) => {
       });
     }
 
-    const {
-      basicInfo = {},
-      content = {},
-      seo = {},
-      internalLinks = {},
-      services = [],
-      otherVendors = [],
-      reviews = [],
-      topSearches = [],
-      faqs = [],
-      ratingSchema = {},
-      pricingPackages = {},
-      packages = [],
-    } = data;
+const {
+  basicInfo = {},
+  content = {},
+  seo = {},
+  internalLinks = {},
+  services = [],
+  selectedServices = [],
+  otherVendors = [],
+  reviews = [],
+  topSearches = [],
+  faqs = [],
+  ratingSchema = {},
+  pricingPackages = {},
+  packages = [],
+} = data;
 
     let bannerImageUrl = basicInfo?.bannerImage || '';
 
@@ -376,8 +377,13 @@ export const createServicePage = async (req, res) => {
         description: seo?.metaDescription?.trim() || basicInfo?.h1Description?.trim() || '',
       }),
       pricingPackages: normalizePricingPackages(pricingPackages),
-      services: normalizeServices(services),
-      packages: normalizePackages(packages),
+services: normalizeServices(services),
+
+selectedServices: Array.isArray(selectedServices)
+  ? selectedServices
+  : [],
+
+packages: normalizePackages(packages),
     });
 
     const savedServicePage = await servicePage.save();
@@ -467,7 +473,7 @@ export const getServicePageByBasicInfoSlug = async (req, res) => {
       content: servicePage.content || {},
       seo: servicePage.seo || {},
       services: servicePage.services || [],
-      // packages = the "Find the Perfect Event Planning Solution" cards (Image 2)
+selectedServices: servicePage.selectedServices || [],
       packages: servicePage.packages || [],
       blocks: servicePage.blocks || [],
       internalLinks: servicePage.internalLinks || {},
@@ -813,8 +819,14 @@ export const updateServicePage = async (req, res) => {
     if (data.faqs) servicePage.faqs = normalizeFaqs(data.faqs);
     if (data.ratingSchema) servicePage.ratingSchema = normalizeRatingSchema(data.ratingSchema);
     if (data.pricingPackages) servicePage.pricingPackages = normalizePricingPackages(data.pricingPackages);
-    if (data.services) servicePage.services = normalizeServices(data.services);
-    if (data.packages) servicePage.packages = normalizePackages(data.packages);
+if (data.services)
+    servicePage.services = normalizeServices(data.services);
+
+if (data.selectedServices)
+    servicePage.selectedServices = data.selectedServices;
+
+if (data.packages)
+    servicePage.packages = normalizePackages(data.packages);
 
     const updatedServicePage = await servicePage.save();
 

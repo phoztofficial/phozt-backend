@@ -10,7 +10,7 @@ const client = Twilio(
 );
 
 // Fixed WhatsApp recipient number
-const CLIENT_WHATSAPP_NUMBER = "919148721299";
+const CLIENT_WHATSAPP_NUMBER = "9148721299";
 
 // ========================================
 // Send Custom WhatsApp Message
@@ -19,7 +19,7 @@ export const sendWhatsappMessage = async (message) => {
   try {
     const sentMessage = await client.messages.create({
       from: process.env.TWILIO_WHATSAPP_NUMBER,
-      to: "whatsapp:+919148721299",
+      to: "whatsapp:+91 9148721299",
       body: message,
     });
 

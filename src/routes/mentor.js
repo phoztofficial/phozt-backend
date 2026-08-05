@@ -7,7 +7,6 @@ import {
   createMentor,
   updateMentor,
   deleteMentor,
-  uploadMentorAvatar,
 } from "../controller/course/mentorController.js";
 
 const router = express.Router();
@@ -20,11 +19,5 @@ router.put("/:id", adminAuth, updateMentor);
 
 router.delete("/:id", adminAuth, deleteMentor);
 
-router.post(
-  "/upload-avatar",
-  adminAuth,
-  upload.single("avatar"),
-  uploadMentorAvatar
-);
 
 export default router;
