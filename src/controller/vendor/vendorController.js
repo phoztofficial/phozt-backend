@@ -683,3 +683,91 @@ export const resetVendorViewCount = async (req, res) => {
     });
   }
 };
+
+// ======================================================
+// PUBLIC VENDOR DETAILS
+// GET /api/vendor/details/:vendorSlug
+// ======================================================
+
+export const getVendorDetails = async (req, res) => {
+  try {
+    const { vendorSlug } = req.params;
+
+    // Search all homepage documents
+    const homePages = await HomePage.find();
+
+    let foundVendor = null;
+    let sectionInfo = null;
+    let homepageContext = null;
+
+    for (const page of homePages) {
+      if (!page.otherVendors) continue;
+
+      for (const section of page.otherVendors) {
+        const vendor = section.vendors?.find(
+          (v) => v.vendorSlug === vendorSlug
+        );
+
+        if (vendor) {
+          foundVendor = vendor;
+
+          sectionInfo = {
+            selectedService: section.selectedService || '',
+            sectionTitle: section.sectionTitle || '',
+          };
+
+          homepageContext = {
+            pageTitle: page.pageTitle || '',
+            slugUrl: page.slugUrl || '',
+            city: page.city || '',
+          };
+
+          break;
+        }
+      }
+
+      if (foundVendor) break;
+    }
+
+    if (!foundVendor) {
+      return res.status(404).json({
+        success: false,
+        message: 'Vendor not found',
+      });
+    }
+
+    // Related vendors
+    let relatedVendors = [];
+
+    if (sectionInfo?.selectedService) {
+      for (const page of homePages) {
+        for (const section of page.otherVendors || []) {
+          if (section.selectedService === sectionInfo.selectedService) {
+            relatedVendors.push(
+              ...(section.vendors || []).filter(
+                (v) => v.vendorSlug !== vendorSlug
+              )
+            );
+          }
+        }
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        vendor: foundVendor,
+        sectionInfo,
+        homepageContext,
+        relatedVendors: relatedVendors.slice(0, 6),
+      },
+    });
+  } catch (error) {
+    console.error('Error fetching vendor details:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Server Error',
+    });
+  }
+};

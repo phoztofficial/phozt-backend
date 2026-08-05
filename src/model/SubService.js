@@ -1,36 +1,38 @@
-// [SERVER] /Users/personal/Desktop/Phozt-server/phozt-backend/src/model/subServiceModel.js
+const mongoose = require("mongoose");
 
-import mongoose from "mongoose";
-
-const subServiceSchema = new mongoose.Schema(
+const SubServiceSchema = new mongoose.Schema(
   {
-    title: { type: String, required: true },
-    description: { type: String },
-    buttonTitle: { type: String },
-    buttonUrl: { type: String },
-    image: { type: String },
-
-    // NEW FIELDS — power the stat cards in image 2
-    category: { type: String, default: "CORPORATE" }, // "CORPORATE" | "WEDDING"
-    eventCount: { type: String, default: "195+ Events" },
-    duration: { type: String, default: "30-90 Days" },
-    startingPrice: { type: String, default: "From 2.5L" },
-    includedServices: [{ type: String }], // ["Photography", "Decoration", ...]
-    rating: { type: Number, default: 4.9 },
-    reviewsCount: { type: Number, default: 230 },
-
     navigationService: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "NavigationService",
       required: true,
     },
-    active: {
-      type: Boolean,
-      default: true,
+    title: { type: String, required: true },
+    description: { type: String, default: "" },
+
+    stats: {
+      events: { type: String, default: "" },
+      duration: { type: String, default: "" },
+      price: { type: String, default: "" },
     },
+
+    includedServices: [{ type: String }],
+
+    rating: {
+      value: { type: Number, default: 0 },
+      reviews: { type: Number, default: 0 },
+    },
+
+    buttons: {
+      packageText: { type: String, default: "Explore Packages" },
+      quoteText: { type: String, default: "Get Free Quote" },
+    },
+
+    whatsapp: { type: String, default: "" },
+    active: { type: Boolean, default: true },
+    image: { type: String, default: "" },
   },
   { timestamps: true }
 );
 
-const SubService = mongoose.model("SubService", subServiceSchema);
-export default SubService;
+module.exports = mongoose.model("SubService", SubServiceSchema);

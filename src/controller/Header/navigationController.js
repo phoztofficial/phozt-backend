@@ -75,6 +75,30 @@ export const getAllSubServices = async (req, res) => {
   }
 };
 
+// PUBLIC SUB SERVICES
+export const getPublicSubServices = async (req, res) => {
+  try {
+    const subs = await SubService.find({
+      active: true,
+    })
+      .populate({
+        path: "navigationService",
+        select: "title slugUrl active",
+      })
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      data: subs,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 //get-full-naviagtion-details
 export const getAllNavigationWithSubServices = async (req, res) => {
   try {

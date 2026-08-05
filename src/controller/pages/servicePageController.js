@@ -68,6 +68,37 @@ const normalizePricingPackages = (pricingPackages = {}) => ({
     : [],
 });
 
+// NEW: shared normalizer for the "Event Planning Solution" cards (Image 2)
+// Used by both createServicePage and updateServicePage so the shape
+// saved is always identical to what the frontend card component expects.
+const normalizePackages = (packages = []) =>
+  Array.isArray(packages)
+    ? packages
+        .map((pkg) => ({
+          category: pkg?.category?.trim() || '',
+          icon: pkg?.icon?.trim() || '',
+          title: pkg?.title?.trim() || '',
+          description: pkg?.description?.trim() || '',
+          eventsCount: pkg?.eventsCount?.toString().trim() || '',
+          durationRange: pkg?.durationRange?.toString().trim() || '',
+          startingPrice: pkg?.startingPrice?.toString().trim() || '',
+          includedServices: Array.isArray(pkg?.includedServices)
+            ? pkg.includedServices.map((s) => s?.trim()).filter(Boolean)
+            : [],
+          rating: clampNumber(pkg?.rating, 0, 5, 0),
+          reviewCount: clampNumber(pkg?.reviewCount, 0, Number.MAX_SAFE_INTEGER, 0),
+        }))
+        // drop empty rows the admin didn't fill in
+        .filter((pkg) => pkg.title && pkg.category)
+    : [];
+
+// NEW: normalizer for the plain "services" array (Image 1's Services tab —
+// simple sub-service names/refs shown on the page, distinct from `packages`)
+const normalizeServices = (services = []) =>
+  Array.isArray(services)
+    ? services.map((s) => (typeof s === 'string' ? s.trim() : s)).filter(Boolean)
+    : [];
+
 /**
  * @desc    Create a new service page
  * @route   POST /api/servicepages
@@ -110,20 +141,20 @@ export const createServicePage = async (req, res) => {
       });
     }
 
-  const {
-    basicInfo = {},
-    content = {},
-    seo = {},
-    internalLinks = {},
-    services = [],
-    otherVendors = [],
-    reviews = [],
-    topSearches = [],
-    faqs = [],
-    ratingSchema = {},
-    pricingPackages = {},
-    packages = [],
-} = data;
+    const {
+      basicInfo = {},
+      content = {},
+      seo = {},
+      internalLinks = {},
+      services = [],
+      otherVendors = [],
+      reviews = [],
+      topSearches = [],
+      faqs = [],
+      ratingSchema = {},
+      pricingPackages = {},
+      packages = [],
+    } = data;
 
     let bannerImageUrl = basicInfo?.bannerImage || '';
 
@@ -345,26 +376,9 @@ export const createServicePage = async (req, res) => {
         description: seo?.metaDescription?.trim() || basicInfo?.h1Description?.trim() || '',
       }),
       pricingPackages: normalizePricingPackages(pricingPackages),
-      services,
-
-packages: Array.isArray(packages)
-? packages.map(pkg => ({
-    category: pkg.category || "",
-    icon: pkg.icon || "",
-    title: pkg.title || "",
-    description: pkg.description || "",
-    eventsCount: pkg.eventsCount || "",
-    durationRange: pkg.durationRange || "",
-    startingPrice: pkg.startingPrice || "",
-    includedServices: Array.isArray(pkg.includedServices)
-        ? pkg.includedServices
-        : [],
-    rating: Number(pkg.rating) || 0,
-    reviewCount: Number(pkg.reviewCount) || 0,
-}))
-: [],
+      services: normalizeServices(services),
+      packages: normalizePackages(packages),
     });
-    
 
     const savedServicePage = await servicePage.save();
 
@@ -453,8 +467,9 @@ export const getServicePageByBasicInfoSlug = async (req, res) => {
       content: servicePage.content || {},
       seo: servicePage.seo || {},
       services: servicePage.services || [],
-      blocks: servicePage.blocks || [],
+      // packages = the "Find the Perfect Event Planning Solution" cards (Image 2)
       packages: servicePage.packages || [],
+      blocks: servicePage.blocks || [],
       internalLinks: servicePage.internalLinks || {},
       otherVendors: servicePage.otherVendors || [],
       reviews: (servicePage.reviews || []).filter((review) => review.display === true),
@@ -472,6 +487,7 @@ export const getServicePageByBasicInfoSlug = async (req, res) => {
         },
         stats: {
           servicesCount: servicePage.services?.length || 0,
+          packagesCount: servicePage.packages?.length || 0,
           blocksCount: servicePage.blocks?.length || 0,
           reviewsCount: servicePage.reviews?.length || 0,
           displayReviewsCount: servicePage.reviews?.filter((r) => r.display === true)?.length || 0,
@@ -797,26 +813,8 @@ export const updateServicePage = async (req, res) => {
     if (data.faqs) servicePage.faqs = normalizeFaqs(data.faqs);
     if (data.ratingSchema) servicePage.ratingSchema = normalizeRatingSchema(data.ratingSchema);
     if (data.pricingPackages) servicePage.pricingPackages = normalizePricingPackages(data.pricingPackages);
-    if (data.services) {
-    servicePage.services = data.services;
-}
-
-if (data.packages) {
-    servicePage.packages = data.packages.map(pkg => ({
-        category: pkg.category || "",
-        icon: pkg.icon || "",
-        title: pkg.title || "",
-        description: pkg.description || "",
-        eventsCount: pkg.eventsCount || "",
-        durationRange: pkg.durationRange || "",
-        startingPrice: pkg.startingPrice || "",
-        includedServices: Array.isArray(pkg.includedServices)
-            ? pkg.includedServices
-            : [],
-        rating: Number(pkg.rating) || 0,
-        reviewCount: Number(pkg.reviewCount) || 0,
-    }));
-}
+    if (data.services) servicePage.services = normalizeServices(data.services);
+    if (data.packages) servicePage.packages = normalizePackages(data.packages);
 
     const updatedServicePage = await servicePage.save();
 
@@ -952,6 +950,7 @@ export const bulkDeleteServicePages = async (req, res) => {
     });
   }
 };
+
 /**
  * Delete a review from a Service Page
  * ROUTE: DELETE /api/pages/service/:id/reviews/:reviewId

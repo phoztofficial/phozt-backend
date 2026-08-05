@@ -315,20 +315,81 @@ const ServicePageSchema = new mongoose.Schema(
         label: String,
       },
     ],
-    packages: [
-      {
-        category: String,       // "CORPORATE" | "WEDDING"
-        icon: String,
-        title: String,
-        description: String,
-        eventsCount: String,
-        durationRange: String,
-        startingPrice: String,
-        includedServices: [String],
-        rating: Number,
-        reviewCount: Number,
-      },
-    ],
+packages: [
+  {
+    category: {
+      type: String,
+      default: "",
+    },
+
+    icon: {
+      type: String,
+      default: "",
+    },
+
+    title: {
+      type: String,
+      default: "",
+    },
+
+    description: {
+      type: String,
+      default: "",
+    },
+
+    eventsCount: {
+      type: String,
+      default: "",
+    },
+
+    durationRange: {
+      type: String,
+      default: "",
+    },
+
+    startingPrice: {
+      type: String,
+      default: "",
+    },
+
+    includedServices: {
+      type: [String],
+      default: [],
+    },
+
+    rating: {
+      type: Number,
+      default: 4.9,
+    },
+
+    reviewCount: {
+      type: Number,
+      default: 0,
+    },
+
+    buttonOneText:{
+      type:String,
+      default:"Explore Packages"
+    },
+
+    buttonTwoText:{
+      type:String,
+      default:"Get Free Quote"
+    },
+
+    whatsapp:{
+      type:Boolean,
+      default:true
+    }
+  }
+],
+    // add to the existing schema
+selectedServices: [
+  {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "SubService",
+  },
+],
 
     /* =====================
        CONTENT TIMESTAMP

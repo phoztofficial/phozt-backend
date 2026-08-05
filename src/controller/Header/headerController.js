@@ -1,3 +1,5 @@
+// [SERVER] backend/controller/Header/headerController.js
+
 import Header from "../../model/headerModel.js";
 import { uploadImageToCloudinary } from "../../config/cloudinaryUpload.js";
 

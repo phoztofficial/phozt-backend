@@ -39,6 +39,18 @@ const subServiceSchema = new mongoose.Schema(
       },
     ],
 
+    // ADDED RATING FIELD HERE
+    rating: {
+      value: {
+        type: Number,
+        default: 0,
+      },
+      reviews: {
+        type: Number,
+        default: 0,
+      },
+    },
+
     image: {
       type: String,
       default: "",
@@ -70,7 +82,4 @@ const subServiceSchema = new mongoose.Schema(
   }
 );
 
-export default mongoose.model(
-  "SubService",
-  subServiceSchema
-);
+export default mongoose.model("SubService", subServiceSchema);
