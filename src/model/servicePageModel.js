@@ -315,6 +315,38 @@ const ServicePageSchema = new mongoose.Schema(
         label: String,
       },
     ],
+
+    /* =====================
+       TAB 11: LEGACY / HERO & CATEGORY PACKAGES
+    ====================== */
+
+    // NEW — dynamic heading/description for the packages section
+hero: {
+  heading: String,
+  subheading: String,
+  searchPlaceholder: String,
+  defaultLocation: String,
+},
+
+trustBadges: [
+  {
+    icon: String,
+    value: String,
+    label: String,
+  },
+],
+
+packagesSection: {
+  title: {
+    type: String,
+    default: "",
+  },
+  description: {
+    type: String,
+    default: "",
+  },
+},
+     // unchanged
 packages: [
   {
     category: {
@@ -383,14 +415,19 @@ packages: [
     }
   }
 ],
-    // add to the existing schema
-selectedServices: [
+
+// Selected Sub Services
+/* =====================
+   TAB 12: LINKED SUB SERVICES
+====================== */
+
+// Selected Sub Services
+selectedServices:[
   {
     type: mongoose.Schema.Types.ObjectId,
-    ref: "SubService",
-  },
+    ref:"SubService"
+  }
 ],
-
     /* =====================
        CONTENT TIMESTAMP
     ====================== */
@@ -405,5 +442,9 @@ selectedServices: [
 );
 
 // Prevents model overwrite during hot reloads and exports standard CommonJS module
-const ServicePage = mongoose.models.ServicePage || mongoose.model("ServicePage", ServicePageSchema);
+// Prevent model overwrite during Next.js / Nodemon hot reload
+const ServicePage =
+  mongoose.models.ServicePage ||
+  mongoose.model("ServicePage", ServicePageSchema);
+
 export default ServicePage;

@@ -8,7 +8,6 @@ import compression from "compression";
 
 
 import servicePageRoutes from "./routes/servicePageRoutes.js";
-
 import adminRoutes from "./routes/admin.js";
 import vendorRoutes from "./routes/vendor.js";
 import headerRoutes from "./routes/header.js";
@@ -265,6 +264,12 @@ app.use(
 
 
 // SERVICE PAGE ROUTES
+app.use(
+ "/api/servicepages",
+ servicePageRoutes
+);
+
+
 app.use(
  "/api/servicepages",
  servicePageRoutes

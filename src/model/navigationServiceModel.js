@@ -9,4 +9,8 @@ const navigationServiceSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.model("NavigationService", navigationServiceSchema);
+const NavigationService =
+  mongoose.models.NavigationService ||
+  mongoose.model("NavigationService", navigationServiceSchema);
+
+export default NavigationService;

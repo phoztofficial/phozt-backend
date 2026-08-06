@@ -155,6 +155,8 @@ const {
   ratingSchema = {},
   pricingPackages = {},
   packages = [],
+    packagesSectionTitle = '',        // NEW
+  packagesSectionDescription = '', 
 } = data;
 
     let bannerImageUrl = basicInfo?.bannerImage || '';
@@ -377,6 +379,8 @@ const {
         description: seo?.metaDescription?.trim() || basicInfo?.h1Description?.trim() || '',
       }),
       pricingPackages: normalizePricingPackages(pricingPackages),
+        packagesSectionTitle: packagesSectionTitle?.trim() || '',        // NEW
+  packagesSectionDescription: packagesSectionDescription?.trim() || '',
 services: normalizeServices(services),
 
 selectedServices: Array.isArray(selectedServices)
@@ -442,16 +446,19 @@ export const getServicePageByBasicInfoSlug = async (req, res) => {
       });
     }
 
-    const servicePage = await ServicePage.findOne({
-      'basicInfo.slugUrl': slugUrl,
-      'basicInfo.status': 'Published',
-    })
-      .populate({
-        path: 'basicInfo.location',
-        model: 'City',
-        select: 'name slug state country coordinates',
-      })
-      .lean();
+console.log("Slug:", slugUrl);
+
+const servicePage = await ServicePage.findOne({
+  "basicInfo.slugUrl": slugUrl,
+  "basicInfo.status": "Published",
+})
+.populate({
+  path:"selectedServices",
+  match:{
+    active:true
+  }
+});
+console.log(servicePage);
 
     if (!servicePage) {
       return res.status(404).json({
@@ -483,6 +490,8 @@ selectedServices: servicePage.selectedServices || [],
       faqs: normalizeFaqs(servicePage.faqs || []).filter((faq) => faq.display),
       ratingSchema: servicePage.ratingSchema || {},
       pricingPackages: servicePage.pricingPackages || {},
+        packagesSectionTitle: servicePage.packagesSectionTitle || '',        // NEW
+  packagesSectionDescription: servicePage.packagesSectionDescription || '',
       metadata: {
         id: servicePage._id,
         createdAt: servicePage.createdAt,
@@ -517,14 +526,16 @@ selectedServices: servicePage.selectedServices || [],
       data: responseData,
     });
   } catch (error) {
-    console.error('Error in getServicePageByBasicInfoSlug:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error while fetching service page by slug',
-      error: error.message,
-      data: null,
+    console.log("========== SERVICE PAGE ERROR ==========");
+    console.log(error);
+    console.log(error.stack);
+
+    return res.status(500).json({
+        success: false,
+        message: error.message,
+        error,
     });
-  }
+}
 };
 
 /**
@@ -783,6 +794,9 @@ export const updateServicePage = async (req, res) => {
     }
 
     const servicePage = await ServicePage.findById(id);
+    console.log("UPDATE SERVICE ID:", id);
+console.log("UPDATE DATA:", JSON.stringify(data, null, 2));
+
     if (!servicePage) {
       return res.status(404).json({
         success: false,
@@ -814,19 +828,43 @@ export const updateServicePage = async (req, res) => {
     if (data.seo) servicePage.seo = { ...servicePage.seo, ...data.seo };
     if (data.internalLinks) servicePage.internalLinks = data.internalLinks;
     if (data.otherVendors) servicePage.otherVendors = data.otherVendors;
-    if (data.reviews) servicePage.reviews = data.reviews;
-    if (data.topSearches) servicePage.topSearches = data.topSearches;
+if (data.reviews) {
+  servicePage.reviews = data.reviews.map(r => ({
+    reviewerName: r.reviewerName?.trim() || "",
+    reviewerContent: r.reviewerContent?.trim() || "",
+    rating: Number(r.rating) || 5,
+    display: r.display ?? true,
+    pageLocation: r.pageLocation || "service",
+  }));
+}    if (data.topSearches) servicePage.topSearches = data.topSearches;
     if (data.faqs) servicePage.faqs = normalizeFaqs(data.faqs);
     if (data.ratingSchema) servicePage.ratingSchema = normalizeRatingSchema(data.ratingSchema);
     if (data.pricingPackages) servicePage.pricingPackages = normalizePricingPackages(data.pricingPackages);
 if (data.services)
     servicePage.services = normalizeServices(data.services);
 
-if (data.selectedServices)
-    servicePage.selectedServices = data.selectedServices;
+if (Array.isArray(data.selectedServices)) {
+  servicePage.selectedServices = data.selectedServices.map(
+    (service) =>
+      typeof service === "object"
+        ? service._id
+        : service
+  );
+}
 
 if (data.packages)
     servicePage.packages = normalizePackages(data.packages);
+
+
+// updateServicePage — add alongside the other `if (data.x) ...` lines:
+if (data.packagesSectionTitle !== undefined)
+  servicePage.packagesSectionTitle = data.packagesSectionTitle?.trim() || '';
+
+if (data.packagesSectionDescription !== undefined)
+  servicePage.packagesSectionDescription = data.packagesSectionDescription?.trim() || '';
+
+if (data.packages)
+  servicePage.packages = normalizePackages(data.packages);
 
     const updatedServicePage = await servicePage.save();
 
@@ -835,14 +873,21 @@ if (data.packages)
       message: 'Service page updated successfully',
       data: updatedServicePage,
     });
-  } catch (error) {
-    console.error('Error updating service page:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error updating service page',
-      error: error.message,
-    });
+} catch (error) {
+  console.error("========== UPDATE SERVICE PAGE ERROR ==========");
+  console.error(error);
+  console.error(error.stack);
+
+  if (error.errors) {
+    console.log(error.errors);
   }
+
+  return res.status(500).json({
+    success: false,
+    message: error.message,
+    error,
+  });
+}
 };
 
 /**

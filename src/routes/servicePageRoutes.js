@@ -1,4 +1,5 @@
 import express from "express";
+import upload from "../middleware/upload.js";
 
 import {
   createServicePage,
@@ -63,9 +64,9 @@ router.get(
 
 router.put(
   "/:id",
+  upload.any(),
   updateServicePage
 );
-
 
 
 // =================================

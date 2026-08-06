@@ -1,38 +1,48 @@
-const mongoose = require("mongoose");
+import express from "express";
 
-const SubServiceSchema = new mongoose.Schema(
-  {
-    navigationService: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "NavigationService",
-      required: true,
-    },
-    title: { type: String, required: true },
-    description: { type: String, default: "" },
+import {
 
-    stats: {
-      events: { type: String, default: "" },
-      duration: { type: String, default: "" },
-      price: { type: String, default: "" },
-    },
+ createSubService,
+ getAllSubServices,
+ getSubServiceById,
+ updateSubService,
+ deleteSubService
 
-    includedServices: [{ type: String }],
+} from "../controller/subServiceController.js";
 
-    rating: {
-      value: { type: Number, default: 0 },
-      reviews: { type: Number, default: 0 },
-    },
 
-    buttons: {
-      packageText: { type: String, default: "Explore Packages" },
-      quoteText: { type: String, default: "Get Free Quote" },
-    },
+const router = express.Router();
 
-    whatsapp: { type: String, default: "" },
-    active: { type: Boolean, default: true },
-    image: { type: String, default: "" },
-  },
-  { timestamps: true }
+
+
+router.post(
+ "/",
+ createSubService
 );
 
-module.exports = mongoose.model("SubService", SubServiceSchema);
+
+router.get(
+ "/",
+ getAllSubServices
+);
+
+
+router.get(
+ "/:id",
+ getSubServiceById
+);
+
+
+router.put(
+ "/:id",
+ updateSubService
+);
+
+
+router.delete(
+ "/:id",
+ deleteSubService
+);
+
+
+export default router;
