@@ -1,3 +1,5 @@
+// [SERVER] routes/servicePageRoutes.js
+
 import express from "express";
 import upload from "../middleware/upload.js";
 
@@ -5,6 +7,7 @@ import {
   createServicePage,
   getServicePageByBasicInfoSlug,
   getAllServicePages,
+  searchServicePages,
   getServicePageById,
   updateServicePage,
   deleteServicePage
@@ -21,6 +24,19 @@ const router = express.Router();
 router.get(
   "/slug/:slugUrl",
   getServicePageByBasicInfoSlug
+);
+
+
+
+// =================================
+// SEARCH SERVICE PAGES (type-ahead)
+// Must be registered BEFORE "/:id" — otherwise Express treats
+// "search" itself as the :id param and this route never gets hit.
+// =================================
+
+router.get(
+  "/search",
+  searchServicePages
 );
 
 

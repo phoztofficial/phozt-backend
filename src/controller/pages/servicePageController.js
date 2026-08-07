@@ -68,7 +68,7 @@ const normalizePricingPackages = (pricingPackages = {}) => ({
     : [],
 });
 
-// NEW: shared normalizer for the "Event Planning Solution" cards (Image 2)
+// Shared normalizer for the "Event Planning Solution" cards (Image 2)
 // Used by both createServicePage and updateServicePage so the shape
 // saved is always identical to what the frontend card component expects.
 const normalizePackages = (packages = []) =>
@@ -92,7 +92,7 @@ const normalizePackages = (packages = []) =>
         .filter((pkg) => pkg.title && pkg.category)
     : [];
 
-// NEW: normalizer for the plain "services" array (Image 1's Services tab —
+// Normalizer for the plain "services" array (Services tab —
 // simple sub-service names/refs shown on the page, distinct from `packages`)
 const normalizeServices = (services = []) =>
   Array.isArray(services)
@@ -141,23 +141,24 @@ export const createServicePage = async (req, res) => {
       });
     }
 
-const {
-  basicInfo = {},
-  content = {},
-  seo = {},
-  internalLinks = {},
-  services = [],
-  selectedServices = [],
-  otherVendors = [],
-  reviews = [],
-  topSearches = [],
-  faqs = [],
-  ratingSchema = {},
-  pricingPackages = {},
-  packages = [],
-    packagesSectionTitle = '',        // NEW
-  packagesSectionDescription = '', 
-} = data;
+    const {
+      basicInfo = {},
+      content = {},
+      seo = {},
+      internalLinks = {},
+      services = [],
+      selectedServices = [],
+      otherVendors = [],
+      reviews = [],
+      topSearches = [],
+      faqs = [],
+      ratingSchema = {},
+      pricingPackages = {},
+      packages = [],
+      eventPackages = {},
+      packagesSectionTitle = '',
+      packagesSectionDescription = '',
+    } = data;
 
     let bannerImageUrl = basicInfo?.bannerImage || '';
 
@@ -327,6 +328,18 @@ const {
       }
     }
 
+    // Event Packages tab takes priority over legacy top-level `packages`
+    // when both are present in the create payload.
+    const resolvedPackages = Array.isArray(eventPackages?.packages) && eventPackages.packages.length > 0
+      ? eventPackages.packages
+      : packages;
+
+    const resolvedPackagesSectionTitle =
+      eventPackages?.sectionTitle?.trim() || packagesSectionTitle?.trim() || '';
+
+    const resolvedPackagesSectionDescription =
+      eventPackages?.description?.trim() || packagesSectionDescription?.trim() || '';
+
     const servicePage = new ServicePage({
       basicInfo: {
         pageTitle: basicInfo?.pageTitle?.trim() || '',
@@ -379,15 +392,11 @@ const {
         description: seo?.metaDescription?.trim() || basicInfo?.h1Description?.trim() || '',
       }),
       pricingPackages: normalizePricingPackages(pricingPackages),
-        packagesSectionTitle: packagesSectionTitle?.trim() || '',        // NEW
-  packagesSectionDescription: packagesSectionDescription?.trim() || '',
-services: normalizeServices(services),
-
-selectedServices: Array.isArray(selectedServices)
-  ? selectedServices
-  : [],
-
-packages: normalizePackages(packages),
+      packagesSectionTitle: resolvedPackagesSectionTitle,
+      packagesSectionDescription: resolvedPackagesSectionDescription,
+      services: normalizeServices(services),
+      selectedServices: Array.isArray(selectedServices) ? selectedServices : [],
+      packages: normalizePackages(resolvedPackages),
     });
 
     const savedServicePage = await servicePage.save();
@@ -446,19 +455,19 @@ export const getServicePageByBasicInfoSlug = async (req, res) => {
       });
     }
 
-console.log("Slug:", slugUrl);
+    console.log("Slug:", slugUrl);
 
-const servicePage = await ServicePage.findOne({
-  "basicInfo.slugUrl": slugUrl,
-  "basicInfo.status": "Published",
-})
-.populate({
-  path:"selectedServices",
-  match:{
-    active:true
-  }
-});
-console.log(servicePage);
+    const servicePage = await ServicePage.findOne({
+      "basicInfo.slugUrl": slugUrl,
+      "basicInfo.status": "Published",
+    })
+    .populate({
+      path: "selectedServices",
+      match: {
+        active: true
+      }
+    });
+    console.log(servicePage);
 
     if (!servicePage) {
       return res.status(404).json({
@@ -480,7 +489,7 @@ console.log(servicePage);
       content: servicePage.content || {},
       seo: servicePage.seo || {},
       services: servicePage.services || [],
-selectedServices: servicePage.selectedServices || [],
+      selectedServices: servicePage.selectedServices || [],
       packages: servicePage.packages || [],
       blocks: servicePage.blocks || [],
       internalLinks: servicePage.internalLinks || {},
@@ -490,8 +499,7 @@ selectedServices: servicePage.selectedServices || [],
       faqs: normalizeFaqs(servicePage.faqs || []).filter((faq) => faq.display),
       ratingSchema: servicePage.ratingSchema || {},
       pricingPackages: servicePage.pricingPackages || {},
-        packagesSectionTitle: servicePage.packagesSectionTitle || '',        // NEW
-  packagesSectionDescription: servicePage.packagesSectionDescription || '',
+packagesSection: servicePage.packagesSection || { title: '', description: '' },
       metadata: {
         id: servicePage._id,
         createdAt: servicePage.createdAt,
@@ -535,7 +543,7 @@ selectedServices: servicePage.selectedServices || [],
         message: error.message,
         error,
     });
-}
+  }
 };
 
 /**
@@ -795,7 +803,7 @@ export const updateServicePage = async (req, res) => {
 
     const servicePage = await ServicePage.findById(id);
     console.log("UPDATE SERVICE ID:", id);
-console.log("UPDATE DATA:", JSON.stringify(data, null, 2));
+    console.log("UPDATE DATA:", JSON.stringify(data, null, 2));
 
     if (!servicePage) {
       return res.status(404).json({
@@ -828,66 +836,103 @@ console.log("UPDATE DATA:", JSON.stringify(data, null, 2));
     if (data.seo) servicePage.seo = { ...servicePage.seo, ...data.seo };
     if (data.internalLinks) servicePage.internalLinks = data.internalLinks;
     if (data.otherVendors) servicePage.otherVendors = data.otherVendors;
-if (data.reviews) {
-  servicePage.reviews = data.reviews.map(r => ({
-    reviewerName: r.reviewerName?.trim() || "",
-    reviewerContent: r.reviewerContent?.trim() || "",
-    rating: Number(r.rating) || 5,
-    display: r.display ?? true,
-    pageLocation: r.pageLocation || "service",
-  }));
-}    if (data.topSearches) servicePage.topSearches = data.topSearches;
+
+    if (data.reviews) {
+      servicePage.reviews = data.reviews.map(r => ({
+        reviewerName: r.reviewerName?.trim() || "",
+        reviewerContent: r.reviewerContent?.trim() || "",
+        rating: Number(r.rating) || 5,
+        display: r.display ?? true,
+        pageLocation: r.pageLocation || "service",
+      }));
+    }
+
+    if (data.topSearches) servicePage.topSearches = data.topSearches;
     if (data.faqs) servicePage.faqs = normalizeFaqs(data.faqs);
     if (data.ratingSchema) servicePage.ratingSchema = normalizeRatingSchema(data.ratingSchema);
     if (data.pricingPackages) servicePage.pricingPackages = normalizePricingPackages(data.pricingPackages);
-if (data.services)
-    servicePage.services = normalizeServices(data.services);
 
-if (Array.isArray(data.selectedServices)) {
-  servicePage.selectedServices = data.selectedServices.map(
-    (service) =>
-      typeof service === "object"
-        ? service._id
-        : service
-  );
+    if (data.services)
+      servicePage.services = normalizeServices(data.services);
+
+    if (Array.isArray(data.selectedServices)) {
+      servicePage.selectedServices = data.selectedServices.map(
+        (service) =>
+          typeof service === "object"
+            ? service._id
+            : service
+      );
+    }
+
+    // Legacy/direct fields — still respected if sent directly
+    if (data.packagesSectionTitle !== undefined)
+      servicePage.packagesSectionTitle = data.packagesSectionTitle?.trim() || '';
+
+    if (data.packagesSectionDescription !== undefined)
+      servicePage.packagesSectionDescription = data.packagesSectionDescription?.trim() || '';
+
+    if (data.packages)
+      servicePage.packages = normalizePackages(data.packages);
+
+    // Event Packages tab — this is what the admin form actually sends.
+    // Takes priority over the legacy fields above if both are present,
+    // since this is the live, actively-used editing path.
+ // [SERVER] controller/pages/servicePageController.js
+if (data.eventPackages) {
+  if (Array.isArray(data.eventPackages.packages)) {
+    servicePage.packages = normalizePackages(data.eventPackages.packages);
+  }
+  if (data.eventPackages.sectionTitle !== undefined || data.eventPackages.description !== undefined) {
+    servicePage.packagesSection = {
+      title: data.eventPackages.sectionTitle?.trim() || servicePage.packagesSection?.title || '',
+      description: data.eventPackages.description?.trim() || servicePage.packagesSection?.description || '',
+    };
+  }
 }
-
-if (data.packages)
-    servicePage.packages = normalizePackages(data.packages);
-
-
-// updateServicePage — add alongside the other `if (data.x) ...` lines:
-if (data.packagesSectionTitle !== undefined)
-  servicePage.packagesSectionTitle = data.packagesSectionTitle?.trim() || '';
-
-if (data.packagesSectionDescription !== undefined)
-  servicePage.packagesSectionDescription = data.packagesSectionDescription?.trim() || '';
-
-if (data.packages)
-  servicePage.packages = normalizePackages(data.packages);
-
     const updatedServicePage = await servicePage.save();
+
+    // Notify phozt-next to drop its cached page for this slug so the
+    // update shows up immediately instead of waiting for the 60s ISR window
+    try {
+      const revalidateUrl =
+        process.env.NEXTJS_REVALIDATE_URL || 'https://phozt.com/api/revalidate';
+
+      await fetch(revalidateUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-revalidate-secret': process.env.REVALIDATE_SECRET,
+        },
+        body: JSON.stringify({
+          slugUrl: updatedServicePage.basicInfo.slugUrl,
+        }),
+      });
+    } catch (revalidateError) {
+      // Don't fail the update if revalidation fails — the 60s ISR
+      // fallback will still pick up the change on its own.
+      console.error('Revalidation call failed:', revalidateError.message);
+    }
 
     res.status(200).json({
       success: true,
       message: 'Service page updated successfully',
       data: updatedServicePage,
     });
-} catch (error) {
-  console.error("========== UPDATE SERVICE PAGE ERROR ==========");
-  console.error(error);
-  console.error(error.stack);
+  } catch (error) {
+    console.error("========== UPDATE SERVICE PAGE ERROR ==========");
+    console.error(error);
+    console.error(error.stack);
 
-  if (error.errors) {
-    console.log(error.errors);
+    if (error.errors) {
+      console.log(error.errors);
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+      error,
+    });
   }
-
-  return res.status(500).json({
-    success: false,
-    message: error.message,
-    error,
-  });
-}
 };
 
 /**
@@ -1044,6 +1089,100 @@ export const deleteServiceReview = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: error.message || 'Failed to delete review',
+    });
+  }
+};
+
+/**
+ * @desc    Search published service pages by title/description/keywords,
+ *          ranked by relevance (powers the Hero search bar type-ahead)
+ * @route   GET /api/servicepages/search
+ * @access  Public
+ */
+export const searchServicePages = async (req, res) => {
+  try {
+    const { query = '', page = 1, limit = 10 } = req.query;
+    const trimmedQuery = query.trim();
+
+    if (!trimmedQuery) {
+      return res.status(200).json({
+        success: true,
+        message: 'Search query is empty',
+        data: [],
+      });
+    }
+
+    const escapedQuery = trimmedQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const looseRegex = new RegExp(escapedQuery, 'i');
+
+    const filter = {
+      'basicInfo.status': 'Published',
+      $or: [
+        { 'basicInfo.pageTitle': looseRegex },
+        { 'basicInfo.h1Description': looseRegex },
+        { 'seo.metaTitle': looseRegex },
+        { 'seo.focusedKeyword': looseRegex },
+        { topSearches: looseRegex },
+      ],
+    };
+
+    // Pull a wider candidate set than one page's worth so ranking has
+    // something to sort — the actual page slice happens after scoring.
+    const candidates = await ServicePage.find(filter)
+      .select(
+        'basicInfo.pageTitle basicInfo.slugUrl basicInfo.bannerImage basicInfo.h1Description topSearches seo.focusedKeyword'
+      )
+      .limit(50)
+      .lean();
+
+    // ---- Relevance scoring ----
+    // Higher score = more relevant. Title matches always outrank
+    // description/keyword-only matches, and exact/starts-with beats
+    // a loose "contains" match anywhere in the title.
+    const queryLower = trimmedQuery.toLowerCase();
+
+    const scorePage = (page) => {
+      const title = (page?.basicInfo?.pageTitle || '').toLowerCase();
+      const keyword = (page?.seo?.focusedKeyword || '').toLowerCase();
+      const topSearchesLower = (page?.topSearches || []).map((t) =>
+        (t || '').toLowerCase()
+      );
+
+      if (title === queryLower) return 100; // exact title match
+      if (title.startsWith(queryLower)) return 80; // title starts with query
+      if (title.includes(queryLower)) return 60; // query somewhere in title
+      if (keyword.includes(queryLower)) return 40; // matched on SEO keyword
+      if (topSearchesLower.some((t) => t.includes(queryLower))) return 30; // matched a tagged search term
+      return 10; // fell through on description-only match
+    };
+
+    const ranked = candidates
+      .map((page) => ({ page, score: scorePage(page) }))
+      .sort((a, b) => b.score - a.score)
+      .map(({ page }) => page);
+
+    const pageNumber = Math.max(parseInt(page) || 1, 1);
+    const pageSize = Math.max(parseInt(limit) || 10, 1);
+    const start = (pageNumber - 1) * pageSize;
+    const paginated = ranked.slice(start, start + pageSize);
+
+    res.status(200).json({
+      success: true,
+      message: 'Search results fetched successfully',
+      data: paginated,
+      pagination: {
+        currentPage: pageNumber,
+        totalItems: ranked.length,
+        itemsPerPage: pageSize,
+        totalPages: Math.ceil(ranked.length / pageSize),
+      },
+    });
+  } catch (error) {
+    console.error('Error searching service pages:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error searching service pages',
+      error: error.message,
     });
   }
 };
