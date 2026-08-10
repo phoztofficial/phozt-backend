@@ -99,6 +99,69 @@ export const getPublicSubServices = async (req, res) => {
   }
 };
 
+/**
+ * PUBLIC — GET a single sub-service by its own basicInfo.slugUrl.
+ * This is what PackageDetailPage (and [slugUrl]/page.js's
+ * tryGetPackageData) actually needs — it did not exist before,
+ * even though the frontend already had an apiGetSubServiceBySlug
+ * helper pointed at this route. That mismatch (frontend calling a
+ * route with no matching backend handler) was why gallery/pricing/
+ * reviews/FAQs never showed up on package detail pages: the request
+ * was 404ing silently and falling through to fallback content.
+ *
+ * Only returns sub-services that are both `active` and have
+ * basicInfo.status === "Published" — draft stubs (e.g. from the
+ * bulk-import script) won't be publicly visible until published.
+ *
+ * @route   GET /api/navigation/subservice-by-slug/:slugUrl
+ * @access  Public
+ */
+export const getSubServiceBySlug = async (req, res) => {
+  try {
+    const { slugUrl } = req.params;
+
+    if (!slugUrl || slugUrl === 'undefined' || slugUrl === 'null') {
+      return res.status(400).json({
+        success: false,
+        message: 'Slug URL is required',
+      });
+    }
+
+    const subService = await SubService.findOne({
+      'basicInfo.slugUrl': slugUrl,
+      active: true,
+    }).populate({
+      path: 'navigationService',
+      select: 'title slugUrl active',
+    });
+
+    if (!subService) {
+      return res.status(404).json({
+        success: false,
+        message: `No sub-service found for slug "${slugUrl}"`,
+      });
+    }
+
+    if (subService.basicInfo?.status !== 'Published') {
+      return res.status(404).json({
+        success: false,
+        message: `Sub-service "${slugUrl}" exists but is not published`,
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Sub-service data for slug "${slugUrl}" retrieved successfully`,
+      data: subService,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 //get-full-naviagtion-details
 export const getAllNavigationWithSubServices = async (req, res) => {
   try {
