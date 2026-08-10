@@ -10,14 +10,17 @@ import {
   getServiceStats,
 } from '../controller/Header/navigationController.js';
 
+
 // Updated import path for subServiceController functions
 import {
   createSubService,
   getAllSubServices,
+  getSubServiceById,
+  getSubServiceBySlug,
   getSubServicesByNavigation,
   updateSubService,
   deleteSubService,
-} from '../controller/subServiceController.js';
+} from '../controller/pages/subServiceController.js';
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -33,18 +36,22 @@ router.get('/service-stats', getServiceStats);
 router.post(
   '/subservice-create',
   adminAuth,
-  upload.single('image'),
+  upload.any(),
   createSubService
 );
+
 router.get('/subservice-get-all', getAllSubServices);
 router.get('/subservice-by-navigation/:navigationId', getSubServicesByNavigation);
+router.get('/subservice-by-slug/:slugUrl', getSubServiceBySlug);
+router.get('/subservice/:id', adminAuth, getSubServiceById);
 
 router.put(
   '/subservice-update/:id',
   adminAuth,
-  upload.single('image'),
+  upload.any(),
   updateSubService
 );
+
 router.delete('/subservice-delete/:id', adminAuth, deleteSubService);
 
 // --- Combined / Aggregated Routes ---

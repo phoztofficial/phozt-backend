@@ -1,109 +1,18 @@
 // [SERVER] controller/pages/servicePageController.js
+// [SERVER] src/controller/pages/servicePageController.js
+// (one extra level deeper — needs ../../)
 
 import ServicePage from '../../model/servicePageModel.js';
 import City from '../../model/cityModel.js';
 import { uploadImageToCloudinary } from '../../config/cloudinaryUpload.js';
-import sanitizeHtml from 'sanitize-html';
-
-const clampNumber = (value, min, max, fallback = null) => {
-  if (value === '' || value === null || value === undefined) return fallback;
-  const number = Number(value);
-  if (!Number.isFinite(number)) return fallback;
-  return Math.min(Math.max(number, min), max);
-};
-
-// Sanitizes rich-text HTML coming from the admin's RichTextEditor before it's saved
-const cleanHtml = (html) =>
-  sanitizeHtml(html || '', {
-    allowedTags: ['p', 'h2', 'strong', 'em', 'ul', 'ol', 'li', 'br'],
-    allowedAttributes: {},
-  });
-
-const normalizeFaqs = (faqs = []) =>
-  Array.isArray(faqs)
-    ? faqs
-        .map((faq, index) => ({
-          question: faq?.question?.trim() || '',
-          answer: faq?.answer?.trim() || '',
-          display: faq?.display !== undefined ? Boolean(faq.display) : true,
-          sortOrder: Number.isFinite(Number(faq?.sortOrder)) ? Number(faq.sortOrder) : index,
-        }))
-        .filter((faq) => faq.question && faq.answer)
-        .sort((a, b) => a.sortOrder - b.sortOrder)
-    : [];
-
-const normalizeRatingSchema = (ratingSchema = {}, defaults = {}) => ({
-  enabled: ratingSchema?.enabled !== undefined ? Boolean(ratingSchema.enabled) : true,
-  schemaType: ratingSchema?.schemaType || defaults.schemaType || 'Service',
-  itemName: ratingSchema?.itemName?.trim() || defaults.itemName || '',
-  description: ratingSchema?.description?.trim() || defaults.description || '',
-  ratingValue: clampNumber(ratingSchema?.ratingValue, 1, 5, null),
-  reviewCount: clampNumber(ratingSchema?.reviewCount, 0, Number.MAX_SAFE_INTEGER, null),
-  bestRating: clampNumber(ratingSchema?.bestRating, 1, 5, 5),
-  worstRating: clampNumber(ratingSchema?.worstRating, 1, 5, 1),
-});
-
-const normalizePricingPackages = (pricingPackages = {}) => ({
-  sectionTitle: pricingPackages?.sectionTitle?.trim() || '',
-  description: pricingPackages?.description?.trim() || '',
-  packages: Array.isArray(pricingPackages?.packages)
-    ? pricingPackages.packages
-        .map((pkg) => ({
-          title: pkg?.title?.trim() || '',
-          subtitle: pkg?.subtitle?.trim() || '',
-          priceRange: pkg?.priceRange?.trim() || '',
-          buttonText: pkg?.buttonText?.trim() || 'BOOK NOW',
-          rows: Array.isArray(pkg?.rows)
-            ? pkg.rows
-                .map((row) => ({
-                  label: row?.label?.trim() || '',
-                  values: Array.isArray(row?.values)
-                    ? row.values.map((value) => value?.trim()).filter(Boolean)
-                    : [],
-                }))
-                .filter((row) => row.label || row.values.length > 0)
-            : [],
-        }))
-        .filter((pkg) => pkg.title || pkg.subtitle || pkg.priceRange || pkg.rows.length > 0)
-    : [],
-});
-
-// Shared normalizer for the "Event Planning Solution" cards (Image 2)
-// Used by both createServicePage and updateServicePage so the shape
-// saved is always identical to what the frontend card component expects.
-const normalizePackages = (packages = []) =>
-  Array.isArray(packages)
-    ? packages
-        .map((pkg) => ({
-          category: pkg?.category?.trim() || '',
-          icon: pkg?.icon?.trim() || '',
-          title: pkg?.title?.trim() || '',
-          description: pkg?.description?.trim() || '',
-          eventsCount: pkg?.eventsCount?.toString().trim() || '',
-          durationRange: pkg?.durationRange?.toString().trim() || '',
-          startingPrice: pkg?.startingPrice?.toString().trim() || '',
-          includedServices: Array.isArray(pkg?.includedServices)
-            ? pkg.includedServices.map((s) => s?.trim()).filter(Boolean)
-            : [],
-          rating: clampNumber(pkg?.rating, 0, 5, 0),
-          reviewCount: clampNumber(pkg?.reviewCount, 0, Number.MAX_SAFE_INTEGER, 0),
-        }))
-        // drop empty rows the admin didn't fill in
-        .filter((pkg) => pkg.title && pkg.category)
-    : [];
-
-// Normalizer for the plain "services" array (Services tab —
-// simple sub-service names/refs shown on the page, distinct from `packages`)
-const normalizeServices = (services = []) =>
-  Array.isArray(services)
-    ? services.map((s) => (typeof s === 'string' ? s.trim() : s)).filter(Boolean)
-    : [];
-
-/**
- * @desc    Create a new service page
- * @route   POST /api/servicepages
- * @access  Private
- */
+import {
+  cleanHtml,
+  normalizeFaqs,
+  normalizeRatingSchema,
+  normalizePricingPackages,
+  normalizePackages,
+  normalizeServices,
+} from '../../utils/pageNormalizers.js';
 export const createServicePage = async (req, res) => {
   try {
     console.log('=== CREATE SERVICE PAGE REQUEST START ===');

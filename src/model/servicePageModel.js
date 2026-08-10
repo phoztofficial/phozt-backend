@@ -321,113 +321,122 @@ const ServicePageSchema = new mongoose.Schema(
     ====================== */
 
     // NEW — dynamic heading/description for the packages section
-hero: {
-  heading: String,
-  subheading: String,
-  searchPlaceholder: String,
-  defaultLocation: String,
-},
-
-trustBadges: [
-  {
-    icon: String,
-    value: String,
-    label: String,
-  },
-],
-
-packagesSection: {
-  title: {
-    type: String,
-    default: "",
-  },
-  description: {
-    type: String,
-    default: "",
-  },
-},
-     // unchanged
-packages: [
-  {
-    category: {
-      type: String,
-      default: "",
+    hero: {
+      heading: String,
+      subheading: String,
+      searchPlaceholder: String,
+      defaultLocation: String,
     },
 
-    icon: {
-      type: String,
-      default: "",
+    trustBadges: [
+      {
+        icon: String,
+        value: String,
+        label: String,
+      },
+    ],
+
+    packagesSection: {
+      title: {
+        type: String,
+        default: "",
+      },
+      description: {
+        type: String,
+        default: "",
+      },
     },
+         // unchanged
+    packages: [
+      {
+        category: {
+          type: String,
+          default: "",
+        },
 
-    title: {
-      type: String,
-      default: "",
-    },
+        icon: {
+          type: String,
+          default: "",
+        },
 
-    description: {
-      type: String,
-      default: "",
-    },
+        title: {
+          type: String,
+          default: "",
+        },
 
-    eventsCount: {
-      type: String,
-      default: "",
-    },
+        description: {
+          type: String,
+          default: "",
+        },
 
-    durationRange: {
-      type: String,
-      default: "",
-    },
+        eventsCount: {
+          type: String,
+          default: "",
+        },
 
-    startingPrice: {
-      type: String,
-      default: "",
-    },
+        durationRange: {
+          type: String,
+          default: "",
+        },
 
-    includedServices: {
-      type: [String],
-      default: [],
-    },
+        startingPrice: {
+          type: String,
+          default: "",
+        },
 
-    rating: {
-      type: Number,
-      default: 4.9,
-    },
+        includedServices: {
+          type: [String],
+          default: [],
+        },
 
-    reviewCount: {
-      type: Number,
-      default: 0,
-    },
+        rating: {
+          type: Number,
+          default: 4.9,
+        },
 
-    buttonOneText:{
-      type:String,
-      default:"Explore Packages"
-    },
+        reviewCount: {
+          type: Number,
+          default: 0,
+        },
 
-    buttonTwoText:{
-      type:String,
-      default:"Get Free Quote"
-    },
+        buttonOneText: {
+          type: String,
+          default: "Explore Packages"
+        },
 
-    whatsapp:{
-      type:Boolean,
-      default:true
-    }
-  }
-],
+        buttonTwoText: {
+          type: String,
+          default: "Get Free Quote"
+        },
 
-// Selected Sub Services
-/* =====================
-   TAB 12: LINKED SUB SERVICES
-====================== */
+        whatsapp: {
+          type: Boolean,
+          default: true
+        },
 
-// Selected Sub Services
-selectedServices:[
-  {
-    type: mongoose.Schema.Types.ObjectId,
-    ref:"SubService"
-  }
-],
+        // NEW — slugUrl of the service/subservice page that
+        // "Explore Packages" should link to (e.g. basicInfo.slugUrl
+        // of a ServicePage document, or a SubService's slug).
+        // Set by the admin when creating/editing a package.
+        linkedSlugUrl: {
+          type: String,
+          default: "",
+        },
+      }
+    ],
+
+    // Selected Sub Services
+    /* =====================
+       TAB 12: LINKED SUB SERVICES
+    ====================== */
+
+    // Selected Sub Services
+    selectedServices: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "SubService"
+      }
+    ],
     /* =====================
        CONTENT TIMESTAMP
     ====================== */
