@@ -24,6 +24,29 @@ const filesByField = (files = []) => {
 };
 
 /**
+ * Normalizes a raw reviews array (from the admin panel's Reviews tab,
+ * ServiceReviews.jsx) into the shape the SubService schema's `reviews`
+ * field expects — including `pageLocation` ('home' | 'service' | 'city'
+ * | 'subservice'), which previously got dropped because this controller
+ * only ever read/wrote the old `detailReviews` field.
+ */
+const normalizeReviews = (rawReviews) => {
+  if (!Array.isArray(rawReviews)) return [];
+
+  const VALID_LOCATIONS = ["home", "service", "city", "subservice"];
+
+  return rawReviews.map((r) => ({
+    reviewerName: r?.reviewerName?.trim() || "",
+    reviewerContent: r?.reviewerContent?.trim() || "",
+    rating: Number(r?.rating) || 5,
+    pageLocation: VALID_LOCATIONS.includes(r?.pageLocation)
+      ? r.pageLocation
+      : "home",
+    display: r?.display ?? true,
+  }));
+};
+
+/**
  * Safely extracts and normalizes incoming CARD payload fields
  * regardless of whether they arrive as JSON or FormData.
  * (unchanged from existing behavior)
@@ -110,8 +133,13 @@ const extractSubServiceFields = (body) => {
 
 /**
  * Extracts the detail-page fields (basicInfo, content, seo,
- * internalLinks, pricingPackages, detailReviews, articles, faqs,
+ * internalLinks, pricingPackages, reviews, articles, faqs,
  * ratingSchema, gallery) from the same JSON/FormData payload.
+ *
+ * FIX: now reads `source.reviews` — the field name the admin form
+ * (AddNewSubServicePage.jsx) actually sends — with a fallback to the
+ * legacy `source.detailReviews` for any older/other callers that may
+ * still be sending the old field name.
  */
 const extractSubServicePageFields = (body) => {
   const source = typeof body.data === "string" ? JSON.parse(body.data) : body;
@@ -121,7 +149,7 @@ const extractSubServicePageFields = (body) => {
     seo: source.seo,
     internalLinks: source.internalLinks,
     pricingPackages: source.pricingPackages,
-    detailReviews: source.detailReviews,
+    reviews: source.reviews ?? source.detailReviews,
     articles: source.articles,
     faqs: source.faqs,
     ratingSchema: source.ratingSchema,
@@ -135,6 +163,8 @@ const extractSubServicePageFields = (body) => {
 export const createSubService = async (req, res) => {
   try {
     const parsedData = extractSubServiceFields(req.body);
+    const pageData = extractSubServicePageFields(req.body);
+
     const grouped = filesByField(req.files);
 
     let image = parsedData.image || "";
@@ -144,12 +174,31 @@ export const createSubService = async (req, res) => {
         grouped.image[0].buffer,
         "subservice/card"
       );
+
       image = result.secure_url;
     }
 
     const subService = await SubService.create({
       ...parsedData,
       image,
+
+      // Detail page data
+      basicInfo: pageData.basicInfo || {},
+      content: pageData.content || {},
+      seo: pageData.seo || {},
+      internalLinks: pageData.internalLinks || {},
+      pricingPackages: pageData.pricingPackages || [],
+      reviews: normalizeReviews(pageData.reviews),
+      articles: Array.isArray(pageData.articles)
+        ? pageData.articles.map((article) =>
+            typeof article === "object"
+              ? article._id
+              : article
+          )
+        : [],
+      faqs: pageData.faqs || [],
+      ratingSchema: pageData.ratingSchema || {},
+      gallery: pageData.gallery || {},
     });
 
     return res.status(201).json({
@@ -159,13 +208,13 @@ export const createSubService = async (req, res) => {
     });
   } catch (error) {
     console.error("Create Sub Service Error:", error);
+
     return res.status(500).json({
       success: false,
       message: error.message,
     });
   }
 };
-
 export const getAllSubServices = async (req, res) => {
   try {
    const subServices = await SubService.find()
@@ -363,13 +412,13 @@ export const updateSubService = async (req, res) => {
       existing.pricingPackages = normalizePricingPackages(pageData.pricingPackages);
     }
 
-    if (pageData.detailReviews) {
-      existing.detailReviews = pageData.detailReviews.map((r) => ({
-        reviewerName: r.reviewerName?.trim() || "",
-        reviewerContent: r.reviewerContent?.trim() || "",
-        rating: Number(r.rating) || 5,
-        display: r.display ?? true,
-      }));
+    // FIX: was reading pageData.detailReviews (a field extractSubServicePageFields
+    // no longer even returns) and writing to existing.detailReviews — the old
+    // field the admin form doesn't send anymore. Now reads pageData.reviews
+    // (normalized, with pageLocation preserved) and writes to existing.reviews,
+    // matching the SubService schema's `reviews` field.
+    if (pageData.reviews) {
+      existing.reviews = normalizeReviews(pageData.reviews);
     }
 
     if (Array.isArray(pageData.articles)) {

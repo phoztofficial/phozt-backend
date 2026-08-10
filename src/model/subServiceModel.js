@@ -204,6 +204,35 @@ const subServiceSchema = new Schema(
 
     /* =====================================================
        INTERNAL LINKS
+
+       ⚠️ HEADS UP — SEPARATE MISMATCH, WORTH CHECKING TOO:
+
+       The admin form (AddNewSubServicePage.jsx) now sends
+       internalLinks in the SAME shape as the Service Page form:
+
+           { blockName: "", urls: [], linkBlocks: [] }
+
+       ...but this schema still expects the OLD shape:
+
+           { linkPairs: [{ blockName, linkUrl }] }
+
+       That means internalLinks saved from the Sub Service admin
+       form will ALSO be silently stripped by Mongoose right now,
+       for the exact same reason reviews were. If your frontend
+       package details page reads `internalLinks.linkPairs` (as
+       PackageDetailPage.jsx currently does), links added from the
+       admin panel won't show up either.
+
+       You'll want to either:
+       (a) change this schema's internalLinks shape to match
+           { blockName, urls, linkBlocks }, and update
+           PackageDetailPage.jsx's linkPairs logic to match, OR
+       (b) keep this schema as-is and have the SubService admin
+           controller/adapter convert { blockName, urls, linkBlocks }
+           back into { linkPairs: [...] } before saving.
+
+       Left AS-IS below (unchanged) since it wasn't the focus of
+       this fix — flagging so it doesn't surprise you next.
     ===================================================== */
 
     internalLinks: {
@@ -236,8 +265,59 @@ const subServiceSchema = new Schema(
 
     /* =====================================================
        REVIEWS
+       ---------------------------------------------------
+       FIX: renamed from `detailReviews` to `reviews` to match
+       the key the admin form (AddNewSubServicePage.jsx) actually
+       sends in dataToSend.reviews. Also added `pageLocation` so
+       reviews tagged "Subservice Page" in the admin's Reviews tab
+       (ServiceReviews.jsx) are no longer stripped on save — a
+       Mongoose subdocument schema silently drops any property
+       that isn't explicitly declared here.
+
+       `detailReviews` is kept below (deprecated) purely so any
+       reviews saved under the old field name aren't lost. It is
+       no longer written to by the current admin form. If you have
+       existing data there, migrate it into `reviews` once and then
+       feel free to drop this field.
     ===================================================== */
 
+    reviews: {
+      type: [
+        {
+          reviewerName: {
+            type: String,
+            default: "",
+          },
+
+          reviewerContent: {
+            type: String,
+            default: "",
+          },
+
+          rating: {
+            type: Number,
+            default: 5,
+          },
+
+          // 'home' | 'service' | 'city' | 'subservice'
+          // Matches ServiceReviews.jsx's LOCATION_OPTIONS values.
+          pageLocation: {
+            type: String,
+            enum: ["home", "service", "city", "subservice"],
+            default: "home",
+          },
+
+          display: {
+            type: Boolean,
+            default: true,
+          },
+        },
+      ],
+      default: [],
+    },
+
+    // DEPRECATED — no longer written to by the admin form.
+    // Kept only so pre-existing data isn't lost on schema change.
     detailReviews: {
       type: [
         {
