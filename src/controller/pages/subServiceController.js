@@ -454,8 +454,7 @@ export const updateSubService = async (req, res) => {
       );
       uploadedGalleryImages.push({
         url: result.secure_url,
-        caption: pageData.gallery?.images?.[i]?.caption || "",
-      });
+caption: req.body[`gallery_caption${i}`] || "",      });
       i++;
     }
 
