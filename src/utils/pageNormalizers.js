@@ -64,6 +64,21 @@ export const normalizePricingPackages = (pricingPackages = {}) => ({
     : [],
 });
 
+// Shared helper — used for both packages[].cityLinks and the
+// top-level mainLinks. Both use { cityId, slugUrl } as sent by
+// AddNewServicePage.jsx (addMainLink/addCityLink).
+const normalizeCityLinkList = (links = []) =>
+  Array.isArray(links)
+    ? links
+        .map((link) => ({
+          cityId: link?.cityId?.toString().trim() || '',
+          slugUrl: link?.slugUrl?.toString().trim().replace(/^\//, '') || '',
+        }))
+        .filter((link) => link.cityId && link.slugUrl)
+    : [];
+
+export const normalizeMainLinks = (mainLinks = []) => normalizeCityLinkList(mainLinks);
+
 export const normalizePackages = (packages = []) =>
   Array.isArray(packages)
     ? packages
@@ -80,22 +95,16 @@ export const normalizePackages = (packages = []) =>
             : [],
           rating: clampNumber(pkg?.rating, 0, 5, 0),
           reviewCount: clampNumber(pkg?.reviewCount, 0, Number.MAX_SAFE_INTEGER, 0),
-
-          // Button labels — kept in sync with the schema defaults in
-          // servicePageModel.js. Previously missing from this whitelist,
-          // which meant admin-entered values were silently dropped and
-          // every package fell back to the schema default regardless of
-          // what was typed in the admin form.
           buttonOneText: pkg?.buttonOneText?.trim() || 'Explore Packages',
           buttonTwoText: pkg?.buttonTwoText?.trim() || 'Get Free Quote',
           whatsapp: pkg?.whatsapp !== undefined ? Boolean(pkg.whatsapp) : true,
-
-          // slugUrl of the service/subservice page "Explore Packages"
-          // should navigate to. Previously missing from this whitelist —
-          // this was the actual cause of admin-set links being silently
-          // dropped before save, even though the admin UI, controller,
-          // and schema all handled it correctly otherwise.
           linkedSlugUrl: pkg?.linkedSlugUrl?.toString().trim() || '',
+
+          // Per-city Explore Packages overrides. Uses `cityId` to match
+          // AddNewServicePage.jsx's addCityLink/updateCityLink exactly —
+          // previously this used `city`, which silently dropped every
+          // link the admin form actually sends.
+          cityLinks: normalizeCityLinkList(pkg?.cityLinks),
         }))
         .filter((pkg) => pkg.title && pkg.category)
     : [];

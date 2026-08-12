@@ -12,7 +12,9 @@ import {
   normalizePricingPackages,
   normalizePackages,
   normalizeServices,
+  normalizeMainLinks,
 } from '../../utils/pageNormalizers.js';
+
 export const createServicePage = async (req, res) => {
   try {
     console.log('=== CREATE SERVICE PAGE REQUEST START ===');
@@ -53,8 +55,10 @@ export const createServicePage = async (req, res) => {
     const {
       basicInfo = {},
       content = {},
+      gallery = {},
       seo = {},
       internalLinks = {},
+      mainLinks = [],
       services = [],
       selectedServices = [],
       otherVendors = [],
@@ -128,6 +132,46 @@ export const createServicePage = async (req, res) => {
             processedContent.sections.push(processedSection);
           }
         }
+      }
+    }
+
+    // Gallery — existing image URLs come through in `gallery.images`;
+    // new files arrive as galleryImage0, galleryImage1, ... with a
+    // matching galleryCaption0, galleryCaption1, ... alongside.
+    const existingGalleryImages = Array.isArray(gallery?.images)
+      ? gallery.images
+          .filter((img) => img?.url)
+          .map((img) => ({ url: img.url, caption: img.caption?.trim() || '' }))
+      : [];
+
+    const uploadedGalleryImages = [];
+    let galleryIndex = 0;
+    let hasMoreGalleryFiles = true;
+
+    while (hasMoreGalleryFiles) {
+      const fileKey = `galleryImage${galleryIndex}`;
+      if (req.files?.[fileKey]) {
+        const file = Array.isArray(req.files[fileKey])
+          ? req.files[fileKey][0]
+          : req.files[fileKey];
+
+        if (file) {
+          try {
+            const result = await uploadImageToCloudinary(
+              file.buffer,
+              'servicepage/gallery'
+            );
+            uploadedGalleryImages.push({
+              url: result.secure_url,
+              caption: req.body?.[`galleryCaption${galleryIndex}`] || '',
+            });
+          } catch (uploadError) {
+            console.error(`Gallery image upload error at index ${galleryIndex}:`, uploadError);
+          }
+        }
+        galleryIndex++;
+      } else {
+        hasMoreGalleryFiles = false;
       }
     }
 
@@ -265,6 +309,10 @@ export const createServicePage = async (req, res) => {
         subDescription: processedContent.subDescription,
         sections: processedContent.sections,
       },
+      gallery: {
+        sectionTitle: gallery?.sectionTitle?.trim() || 'Gallery',
+        images: [...existingGalleryImages, ...uploadedGalleryImages],
+      },
       seo: {
         metaTitle: seo?.metaTitle?.trim() || '',
         metaDescription: seo?.metaDescription?.trim() || '',
@@ -280,6 +328,8 @@ export const createServicePage = async (req, res) => {
               .filter((pair) => pair.blockName && pair.linkUrl)
           : [],
       },
+      // Page-level per-city URL overrides (separate from packages[].cityLinks)
+      mainLinks: normalizeMainLinks(mainLinks),
       otherVendors: processedOtherVendors,
       reviews: Array.isArray(reviews)
         ? reviews
@@ -349,12 +399,20 @@ export const createServicePage = async (req, res) => {
 
 /**
  * @desc    Get full service page data by slug URL from basicInfo
- * @route   GET /api/servicepages/slug/:slugUrl
+ * @route   GET /api/servicepages/slug/:slugUrl?cityId=<City._id>
  * @access  Public
+ *
+ * `cityId` is optional. When present:
+ *   - each package's `exploreUrl` is resolved against packages[].cityLinks
+ *     (falling back to linkedSlugUrl if no match)
+ *   - `resolvedMainLink` is set if this page's own `mainLinks` has an
+ *     entry for that city (page-level redirect target, separate concept
+ *     from package-level explore links)
  */
 export const getServicePageByBasicInfoSlug = async (req, res) => {
   try {
     const { slugUrl } = req.params;
+    const { cityId } = req.query;
 
     if (!slugUrl || slugUrl === 'undefined' || slugUrl === 'null') {
       return res.status(400).json({
@@ -364,7 +422,7 @@ export const getServicePageByBasicInfoSlug = async (req, res) => {
       });
     }
 
-    console.log("Slug:", slugUrl);
+    console.log("Slug:", slugUrl, "CityId:", cityId || "(none)");
 
     const servicePage = await ServicePage.findOne({
       "basicInfo.slugUrl": slugUrl,
@@ -389,6 +447,38 @@ export const getServicePageByBasicInfoSlug = async (req, res) => {
       });
     }
 
+    // Resolve each package's effective "Explore Packages" URL for the
+    // currently selected city. Falls back to linkedSlugUrl when the
+    // package has no cityLinks entry for this city (or no cityId at all).
+    const resolvedPackages = (servicePage.packages || []).map((pkg) => {
+      const pkgObj = typeof pkg.toObject === 'function' ? pkg.toObject() : pkg;
+      let exploreUrl = pkgObj.linkedSlugUrl || '';
+
+      if (cityId && Array.isArray(pkgObj.cityLinks)) {
+        const match = pkgObj.cityLinks.find(
+          (link) => link.cityId?.toString() === cityId
+        );
+        if (match?.slugUrl) {
+          exploreUrl = match.slugUrl;
+        }
+      }
+
+      return { ...pkgObj, exploreUrl };
+    });
+
+    // Resolve this page's own page-level override for the selected city
+    // (from mainLinks) — e.g. a generic page telling Bangalore visitors
+    // to go to a completely different, Bangalore-specific ServicePage.
+    let resolvedMainLink = null;
+    if (cityId && Array.isArray(servicePage.mainLinks)) {
+      const match = servicePage.mainLinks.find(
+        (link) => link.cityId?.toString() === cityId
+      );
+      if (match?.slugUrl) {
+        resolvedMainLink = match.slugUrl;
+      }
+    }
+
     const responseData = {
       basicInfo: {
         ...servicePage.basicInfo,
@@ -396,10 +486,12 @@ export const getServicePageByBasicInfoSlug = async (req, res) => {
         slugUrl: servicePage.basicInfo?.slugUrl || slugUrl,
       },
       content: servicePage.content || {},
+      gallery: servicePage.gallery || { sectionTitle: 'Gallery', images: [] },
       seo: servicePage.seo || {},
       services: servicePage.services || [],
       selectedServices: servicePage.selectedServices || [],
-      packages: servicePage.packages || [],
+      packages: resolvedPackages,
+      resolvedMainLink,
       blocks: servicePage.blocks || [],
       internalLinks: servicePage.internalLinks || {},
       otherVendors: servicePage.otherVendors || [],
@@ -408,7 +500,7 @@ export const getServicePageByBasicInfoSlug = async (req, res) => {
       faqs: normalizeFaqs(servicePage.faqs || []).filter((faq) => faq.display),
       ratingSchema: servicePage.ratingSchema || {},
       pricingPackages: servicePage.pricingPackages || {},
-packagesSection: servicePage.packagesSection || { title: '', description: '' },
+      packagesSection: servicePage.packagesSection || { title: '', description: '' },
       metadata: {
         id: servicePage._id,
         createdAt: servicePage.createdAt,
@@ -710,6 +802,19 @@ export const updateServicePage = async (req, res) => {
       data = req.body;
     }
 
+    if (req.files) {
+      if (Array.isArray(req.files)) {
+        const filesObj = {};
+        req.files.forEach((file) => {
+          if (!filesObj[file.fieldname]) {
+            filesObj[file.fieldname] = [];
+          }
+          filesObj[file.fieldname].push(file);
+        });
+        req.files = filesObj;
+      }
+    }
+
     const servicePage = await ServicePage.findById(id);
     console.log("UPDATE SERVICE ID:", id);
     console.log("UPDATE DATA:", JSON.stringify(data, null, 2));
@@ -742,8 +847,57 @@ export const updateServicePage = async (req, res) => {
       };
     }
 
+    // Gallery — existing URLs replace as-is; new files uploaded and appended
+    if (data.gallery) {
+      const existingGalleryImages = Array.isArray(data.gallery.images)
+        ? data.gallery.images
+            .filter((img) => img?.url)
+            .map((img) => ({ url: img.url, caption: img.caption?.trim() || '' }))
+        : [];
+
+      const uploadedGalleryImages = [];
+      let galleryIndex = 0;
+      let hasMoreGalleryFiles = true;
+
+      while (hasMoreGalleryFiles) {
+        const fileKey = `galleryImage${galleryIndex}`;
+        if (req.files?.[fileKey]) {
+          const file = Array.isArray(req.files[fileKey])
+            ? req.files[fileKey][0]
+            : req.files[fileKey];
+
+          if (file) {
+            try {
+              const result = await uploadImageToCloudinary(
+                file.buffer,
+                'servicepage/gallery'
+              );
+              uploadedGalleryImages.push({
+                url: result.secure_url,
+                caption: req.body?.[`galleryCaption${galleryIndex}`] || '',
+              });
+            } catch (uploadError) {
+              console.error(`Gallery image upload error at index ${galleryIndex}:`, uploadError);
+            }
+          }
+          galleryIndex++;
+        } else {
+          hasMoreGalleryFiles = false;
+        }
+      }
+
+      servicePage.gallery = {
+        sectionTitle: data.gallery.sectionTitle?.trim() || servicePage.gallery?.sectionTitle || 'Gallery',
+        images: [...existingGalleryImages, ...uploadedGalleryImages],
+      };
+    }
+
     if (data.seo) servicePage.seo = { ...servicePage.seo, ...data.seo };
     if (data.internalLinks) servicePage.internalLinks = data.internalLinks;
+
+    // Page-level per-city URL overrides
+    if (data.mainLinks) servicePage.mainLinks = normalizeMainLinks(data.mainLinks);
+
     if (data.otherVendors) servicePage.otherVendors = data.otherVendors;
 
     if (data.reviews) {
@@ -783,21 +937,40 @@ export const updateServicePage = async (req, res) => {
     if (data.packages)
       servicePage.packages = normalizePackages(data.packages);
 
-    // Event Packages tab — this is what the admin form actually sends.
-    // Takes priority over the legacy fields above if both are present,
-    // since this is the live, actively-used editing path.
- // [SERVER] controller/pages/servicePageController.js
-if (data.eventPackages) {
-  if (Array.isArray(data.eventPackages.packages)) {
-    servicePage.packages = normalizePackages(data.eventPackages.packages);
-  }
-  if (data.eventPackages.sectionTitle !== undefined || data.eventPackages.description !== undefined) {
-    servicePage.packagesSection = {
-      title: data.eventPackages.sectionTitle?.trim() || servicePage.packagesSection?.title || '',
-      description: data.eventPackages.description?.trim() || servicePage.packagesSection?.description || '',
-    };
-  }
-}
+    // Event Packages tab (admin-facing label "Service Cards") — this is
+    // what the admin form actually sends. Takes priority over the
+    // legacy fields above if both are present.
+    if (data.eventPackages) {
+      if (Array.isArray(data.eventPackages.packages)) {
+        servicePage.packages = normalizePackages(data.eventPackages.packages);
+      }
+      if (data.eventPackages.sectionTitle !== undefined || data.eventPackages.description !== undefined) {
+        servicePage.packagesSection = {
+          title: data.eventPackages.sectionTitle?.trim() || servicePage.packagesSection?.title || '',
+          description: data.eventPackages.description?.trim() || servicePage.packagesSection?.description || '',
+        };
+      }
+    }
+
+    // Banner file (update path previously didn't handle this at all)
+    if (req.files?.bannerImage) {
+      const bannerFile = Array.isArray(req.files.bannerImage)
+        ? req.files.bannerImage[0]
+        : req.files.bannerImage;
+
+      if (bannerFile) {
+        try {
+          const result = await uploadImageToCloudinary(
+            bannerFile.buffer,
+            'servicepage/banners'
+          );
+          servicePage.basicInfo.bannerImage = result.secure_url;
+        } catch (uploadError) {
+          console.error('Banner image upload error on update:', uploadError);
+        }
+      }
+    }
+
     const updatedServicePage = await servicePage.save();
 
     // Notify phozt-next to drop its cached page for this slug so the
@@ -970,7 +1143,6 @@ export const deleteServiceReview = async (req, res) => {
   try {
     const { id, reviewId } = req.params;
 
-    // 1. Find the service page and pull/remove the matching review subdocument
     const updatedPage = await ServicePage.findByIdAndUpdate(
       id,
       {
@@ -978,7 +1150,7 @@ export const deleteServiceReview = async (req, res) => {
           reviews: { _id: reviewId }
         }
       },
-      { new: true } // Return updated document
+      { new: true }
     );
 
     if (!updatedPage) {
@@ -1035,8 +1207,6 @@ export const searchServicePages = async (req, res) => {
       ],
     };
 
-    // Pull a wider candidate set than one page's worth so ranking has
-    // something to sort — the actual page slice happens after scoring.
     const candidates = await ServicePage.find(filter)
       .select(
         'basicInfo.pageTitle basicInfo.slugUrl basicInfo.bannerImage basicInfo.h1Description topSearches seo.focusedKeyword'
@@ -1044,10 +1214,6 @@ export const searchServicePages = async (req, res) => {
       .limit(50)
       .lean();
 
-    // ---- Relevance scoring ----
-    // Higher score = more relevant. Title matches always outrank
-    // description/keyword-only matches, and exact/starts-with beats
-    // a loose "contains" match anywhere in the title.
     const queryLower = trimmedQuery.toLowerCase();
 
     const scorePage = (page) => {
@@ -1057,12 +1223,12 @@ export const searchServicePages = async (req, res) => {
         (t || '').toLowerCase()
       );
 
-      if (title === queryLower) return 100; // exact title match
-      if (title.startsWith(queryLower)) return 80; // title starts with query
-      if (title.includes(queryLower)) return 60; // query somewhere in title
-      if (keyword.includes(queryLower)) return 40; // matched on SEO keyword
-      if (topSearchesLower.some((t) => t.includes(queryLower))) return 30; // matched a tagged search term
-      return 10; // fell through on description-only match
+      if (title === queryLower) return 100;
+      if (title.startsWith(queryLower)) return 80;
+      if (title.includes(queryLower)) return 60;
+      if (keyword.includes(queryLower)) return 40;
+      if (topSearchesLower.some((t) => t.includes(queryLower))) return 30;
+      return 10;
     };
 
     const ranked = candidates
