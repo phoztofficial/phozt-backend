@@ -47,6 +47,87 @@ const normalizeReviews = (rawReviews) => {
 };
 
 /**
+ * Builds the final, ordered gallery.images[] array for a Sub Service.
+ *
+ * PREFERRED PATH — ordered manifest (gallery.order):
+ * The admin form (AddNewSubServicePage.jsx) sends `gallery.order`, an
+ * array walked in display order. Each entry is either:
+ *   { type: "existing", url, caption }
+ *     — an image that wasn't touched, kept as-is
+ *   { type: "new", fieldName, caption, replacesUrl }
+ *     — a brand-new upload OR a replacement for an existing image;
+ *       `fieldName` points at the matching file in the multipart
+ *       request (e.g. "gallery_image0"), which gets uploaded to
+ *       Cloudinary here and substituted into this exact slot.
+ * Walking this array in order — rather than concatenating "existing"
+ * and "new" groups separately — is what makes drag-reorder and
+ * in-place image replacement actually persist correctly.
+ *
+ * `replacesUrl`, when present, is the Cloudinary URL this new image
+ * is replacing. No Cloudinary-delete utility is wired up in
+ * cloudinaryUpload.js yet, so the old asset is left in place (orphaned)
+ * rather than deleted — add a deleteImageFromCloudinary helper there
+ * and call it here if stale-asset cleanup is wanted.
+ *
+ * LEGACY FALLBACK — no gallery.order present:
+ * Older callers may still send `gallery.images` (existing URLs only)
+ * with new files appended positionally as gallery_image0, 1, 2, ...
+ * That shape can't express reordering/replacement, so it's kept only
+ * for backwards compatibility.
+ */
+const buildGalleryImages = async (galleryPayload, grouped, body) => {
+  if (!galleryPayload) return null;
+
+  if (Array.isArray(galleryPayload.order)) {
+    const images = [];
+
+    for (const entry of galleryPayload.order) {
+      if (!entry) continue;
+
+      if (entry.type === "existing" && entry.url) {
+        images.push({ url: entry.url, caption: entry.caption || "" });
+        continue;
+      }
+
+      if (entry.type === "new" && entry.fieldName) {
+        const file = grouped[entry.fieldName]?.[0];
+        if (!file) continue; // file missing from request — skip this slot
+
+        const result = await uploadImageToCloudinary(
+          file.buffer,
+          "subservice/gallery"
+        );
+
+        images.push({ url: result.secure_url, caption: entry.caption || "" });
+      }
+    }
+
+    return images;
+  }
+
+  // ---- legacy fallback (no ordered manifest sent) ----
+  const existingGalleryUrls = Array.isArray(galleryPayload.images)
+    ? galleryPayload.images.filter((img) => img?.url?.startsWith("http"))
+    : [];
+
+  const uploadedGalleryImages = [];
+  let i = 0;
+  while (grouped[`gallery_image${i}`]?.[0]) {
+    const result = await uploadImageToCloudinary(
+      grouped[`gallery_image${i}`][0].buffer,
+      "subservice/gallery"
+    );
+    uploadedGalleryImages.push({
+      url: result.secure_url,
+      caption: body?.[`gallery_caption${i}`] || "",
+    });
+    i++;
+  }
+
+  return [...existingGalleryUrls, ...uploadedGalleryImages];
+};
+
+/**
  * Safely extracts and normalizes incoming CARD payload fields
  * regardless of whether they arrive as JSON or FormData.
  * (unchanged from existing behavior)
@@ -178,6 +259,8 @@ export const createSubService = async (req, res) => {
       image = result.secure_url;
     }
 
+    const galleryImages = await buildGalleryImages(pageData.gallery, grouped, req.body);
+
     const subService = await SubService.create({
       ...parsedData,
       image,
@@ -198,7 +281,10 @@ export const createSubService = async (req, res) => {
         : [],
       faqs: pageData.faqs || [],
       ratingSchema: pageData.ratingSchema || {},
-      gallery: pageData.gallery || {},
+      gallery: {
+        sectionTitle: pageData.gallery?.sectionTitle?.trim() || "Gallery",
+        images: galleryImages || [],
+      },
     });
 
     return res.status(201).json({
@@ -438,33 +524,23 @@ export const updateSubService = async (req, res) => {
       });
     }
 
-    // ---- gallery: existing URLs kept + new gallery_image0, gallery_image1, ... uploaded ----
-    const existingGalleryUrls = Array.isArray(pageData.gallery?.images)
-      ? pageData.gallery.images.filter((img) => img?.url?.startsWith("http"))
-      : Array.isArray(existing.gallery?.images)
-      ? existing.gallery.images
-      : [];
+    // ---- gallery ----
+    // Rebuilds gallery.images[] in display order from pageData.gallery.order
+    // (see buildGalleryImages above). Runs whenever the client sent gallery
+    // data at all, or sent gallery files without a `gallery` JSON block.
+    const hasGalleryFiles = Object.keys(grouped).some((key) =>
+      key.startsWith("gallery_image")
+    );
 
-    const uploadedGalleryImages = [];
-    let i = 0;
-    while (grouped[`gallery_image${i}`]?.[0]) {
-      const result = await uploadImageToCloudinary(
-        grouped[`gallery_image${i}`][0].buffer,
-        "subservice/gallery"
-      );
-      uploadedGalleryImages.push({
-        url: result.secure_url,
-caption: req.body[`gallery_caption${i}`] || "",      });
-      i++;
-    }
+    if (pageData.gallery || hasGalleryFiles) {
+      const galleryImages = await buildGalleryImages(pageData.gallery, grouped, req.body);
 
-    if (pageData.gallery || uploadedGalleryImages.length > 0) {
       existing.gallery = {
         sectionTitle:
           pageData.gallery?.sectionTitle?.trim() ||
           existing.gallery?.sectionTitle ||
           "Gallery",
-        images: [...existingGalleryUrls, ...uploadedGalleryImages],
+        images: galleryImages !== null ? galleryImages : existing.gallery?.images || [],
       };
     }
 
