@@ -9,17 +9,33 @@ const client = Twilio(
   process.env.TWILIO_AUTH_TOKEN
 );
 
-// Fixed WhatsApp recipient number
+// Fixed WhatsApp recipient number (used ONLY for internal notification messages,
+// e.g. alerting the team about a new lead — NOT for OTPs)
 const CLIENT_WHATSAPP_NUMBER = "9148721299";
 
 // ========================================
-// Send Custom WhatsApp Message
+// Format a 10-digit Indian number for Meta's Cloud API
+// Expects digits only, with country code, no + or spaces
+// e.g. "9876543210" -> "919876543210"
+// ========================================
+const formatForWhatsApp = (phoneNumber) => {
+  const digitsOnly = String(phoneNumber).replace(/\D/g, "");
+
+  if (digitsOnly.startsWith("91") && digitsOnly.length === 12) {
+    return digitsOnly;
+  }
+
+  return `91${digitsOnly}`;
+};
+
+// ========================================
+// Send Custom WhatsApp Message (internal/team notification only)
 // ========================================
 export const sendWhatsappMessage = async (message) => {
   try {
     const sentMessage = await client.messages.create({
       from: process.env.TWILIO_WHATSAPP_NUMBER,
-      to: "whatsapp:+91 9148721299",
+      to: `whatsapp:+91${CLIENT_WHATSAPP_NUMBER}`,
       body: message,
     });
 
@@ -32,6 +48,7 @@ export const sendWhatsappMessage = async (message) => {
 
 // ========================================
 // Send OTP via WhatsApp Cloud API
+// Sends to the ACTUAL user's phone number (not the fixed client number)
 // ========================================
 export const sendWhatsAppOTP = async ({
   phoneNumber,
@@ -39,13 +56,22 @@ export const sendWhatsAppOTP = async ({
   action = "Login",
 }) => {
   try {
+    if (!phoneNumber) {
+      return {
+        success: false,
+        error: "Phone number is required to send OTP",
+      };
+    }
+
+    const formattedNumber = formatForWhatsApp(phoneNumber);
+
     const response = await axios.post(
       `https://graph.facebook.com/v23.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
       {
         messaging_product: "whatsapp",
 
-        // Always send to client's number
-        to: CLIENT_WHATSAPP_NUMBER,
+        // Send to the actual lead's WhatsApp number
+        to: formattedNumber,
 
         type: "template",
         template: {
