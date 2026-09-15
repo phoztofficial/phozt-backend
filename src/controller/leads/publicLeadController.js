@@ -1,8 +1,11 @@
+
 import PublicLead from '../../model/publicLeadModel.js';
 import ServicePage from '../../model/servicePageModel.js';
-import { sendLeadWhatsAppNotification } from '../../utils/sendWhatsapp.js';
+
+// =====================================================
 // CREATE PUBLIC LEAD
-// CREATE PUBLIC LEAD
+// =====================================================
+
 export const createPublicLead = async (req, res) => {
   try {
     const {
@@ -13,7 +16,7 @@ export const createPublicLead = async (req, res) => {
       requirementDetails,
       eventBudget,
       serviceSlug,
-      serviceName, // Direct serviceName from frontend
+      serviceName,
       vendorId,
       vendorName,
       source,
@@ -22,7 +25,10 @@ export const createPublicLead = async (req, res) => {
       isVerified,
     } = req.body;
 
-    // Basic validation - only name and WhatsApp number are required.
+    // =====================================================
+    // BASIC VALIDATION
+    // =====================================================
+
     if (!name || !contact) {
       return res.status(400).json({
         success: false,
@@ -30,8 +36,12 @@ export const createPublicLead = async (req, res) => {
       });
     }
 
-    // Validate email format only when provided.
+    // =====================================================
+    // EMAIL VALIDATION
+    // =====================================================
+
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
     if (email && !emailRegex.test(email)) {
       return res.status(400).json({
         success: false,
@@ -39,8 +49,12 @@ export const createPublicLead = async (req, res) => {
       });
     }
 
-    // Validate phone number (10 digits)
+    // =====================================================
+    // PHONE NUMBER VALIDATION
+    // =====================================================
+
     const phoneRegex = /^\d{10}$/;
+
     if (!phoneRegex.test(contact)) {
       return res.status(400).json({
         success: false,
@@ -48,15 +62,20 @@ export const createPublicLead = async (req, res) => {
       });
     }
 
-    // Initialize service-related fields
+    // =====================================================
+    // INITIALIZE SERVICE-RELATED FIELDS
+    // =====================================================
+
     let serviceId = null;
     let finalServiceName = null;
     let city = null;
-    
-    // Determine source if not provided
+
+    // =====================================================
+    // DETERMINE LEAD SOURCE
+    // =====================================================
+
     let leadSource = source || 'direct';
-    
-    // If source is not provided, determine based on available data
+
     if (!source) {
       if (serviceSlug) {
         leadSource = 'service_page';
@@ -65,48 +84,67 @@ export const createPublicLead = async (req, res) => {
       }
     }
 
-    // CASE 1: If serviceSlug is provided, try to fetch service details from ServicePage model
+    // =====================================================
+    // CASE 1:
+    // FIND SERVICE USING SERVICE SLUG
+    // =====================================================
+
     if (serviceSlug) {
       const service = await ServicePage.findOne({
         'basicInfo.slugUrl': serviceSlug,
       });
-      
+
       if (service) {
-        // Service found by slug - use its details
         serviceId = service._id;
         finalServiceName = service.basicInfo.pageTitle;
         city = service.basicInfo.location;
       } else {
-        // Service not found by slug, but we might have serviceName
         console.log(`Service not found for slug: ${serviceSlug}`);
       }
-    } 
-    
-    // CASE 2: If we still don't have a service name AND serviceName is provided directly, use it
+    }
+
+    // =====================================================
+    // CASE 2:
+    // USE SERVICE NAME FROM FRONTEND
+    // =====================================================
+
     if (!finalServiceName && serviceName) {
       finalServiceName = serviceName;
-      
-      // Optionally, try to find the service by name to populate serviceId
+
+      // Try to find the service by name
+      // so serviceId and city can also be populated.
       const service = await ServicePage.findOne({
-        'basicInfo.pageTitle': { $regex: serviceName, $options: 'i' }
+        'basicInfo.pageTitle': {
+          $regex: serviceName,
+          $options: 'i',
+        },
       });
-      
+
       if (service) {
         serviceId = service._id;
         city = service.basicInfo.location;
       }
     }
-    
-    // CASE 3: If we have serviceSlug but no service found, and no serviceName provided,
-    // we could use the slug as a fallback for serviceName
+
+    // =====================================================
+    // CASE 3:
+    // FALLBACK TO SERVICE SLUG
+    // =====================================================
+
     if (!finalServiceName && serviceSlug) {
-      // Format the slug to a readable name (optional)
-      finalServiceName = serviceSlug.split('-').map(word => 
-        word.charAt(0).toUpperCase() + word.slice(1)
-      ).join(' ');
+      finalServiceName = serviceSlug
+        .split('-')
+        .map(
+          (word) =>
+            word.charAt(0).toUpperCase() + word.slice(1)
+        )
+        .join(' ');
     }
 
-    // Create the lead
+    // =====================================================
+    // CREATE PUBLIC LEAD
+    // =====================================================
+
     const lead = new PublicLead({
       name: name.trim(),
       contact,
@@ -114,39 +152,75 @@ export const createPublicLead = async (req, res) => {
       address: address || '',
       requirementDetails: requirementDetails || '',
       eventBudget: eventBudget || '',
+
       serviceId,
-      serviceName: finalServiceName, // Use the determined service name
+      serviceName: finalServiceName,
+
       city,
+
       vendorId: vendorId || null,
       vendorName: vendorName || null,
+
       source: leadSource,
-      assignedSingleVendor: assignedSingleVendor || null,
-      assignedVendorGroup: assignedVendorGroup || null,
-      status: assignedSingleVendor || assignedVendorGroup ? 'assigned' : 'new',
+
+      assignedSingleVendor:
+        assignedSingleVendor || null,
+
+      assignedVendorGroup:
+        assignedVendorGroup || null,
+
+      status:
+        assignedSingleVendor || assignedVendorGroup
+          ? 'assigned'
+          : 'new',
+
       isVerified: isVerified || false,
     });
 
-    await lead.save();
-// =====================================================
-// SEND LEAD COPY TO CLIENT WHATSAPP
-// =====================================================
+    // =====================================================
+    // SAVE LEAD
+    // =====================================================
 
-try {
-  await sendLeadWhatsAppNotification(lead);
-} catch (err) {
-  console.error(
-    "WhatsApp notification failed:",
-    err?.message || err
-  );
-}
+    await lead.save();
+
+    console.log(
+      'Public lead saved successfully:',
+      lead._id
+    );
+
+    // =====================================================
+    // NO WHATSAPP NOTIFICATION
+    // =====================================================
+    //
+    // WhatsApp notification has been completely removed.
+    //
+    // The lead is saved to MongoDB and returned to
+    // the frontend/admin panel without sending any
+    // WhatsApp notification.
+    //
+    // =====================================================
+
+    // =====================================================
+    // POPULATE ASSIGNED VENDOR / VENDOR GROUP
+    // =====================================================
 
     const populatedLead = await PublicLead.findById(lead._id)
-      .populate('assignedSingleVendor', 'businessName email mobile city')
+      .populate(
+        'assignedSingleVendor',
+        'businessName email mobile city'
+      )
       .populate({
         path: 'assignedVendorGroup',
         select: 'groupName members',
-        populate: { path: 'members', select: 'businessName email mobile city' },
+        populate: {
+          path: 'members',
+          select: 'businessName email mobile city',
+        },
       });
+
+    // =====================================================
+    // RESPONSE
+    // =====================================================
 
     res.status(201).json({
       success: true,
@@ -155,93 +229,173 @@ try {
     });
   } catch (error) {
     console.error('Error creating public lead:', error);
-    res
-      .status(500)
-      .json({ success: false, message: 'Server error', error: error.message });
+
+    res.status(500).json({
+      success: false,
+      message: 'Server error',
+      error: error.message,
+    });
   }
 };
 
+// =====================================================
 // GET ALL PUBLIC LEADS WITH PROPER POPULATION
+// =====================================================
+
 export const getAllPublicLeads = async (req, res) => {
   try {
-    console.log(' Fetching all public leads...');
+    console.log('Fetching all public leads...');
 
     const leads = await PublicLead.find()
-      .populate('assignedSingleVendor', 'businessName email mobile city')
-      .populate('assignedVendorGroup', 'groupName')
+      .populate(
+        'assignedSingleVendor',
+        'businessName email mobile city'
+      )
+      .populate(
+        'assignedVendorGroup',
+        'groupName'
+      )
       .exec();
 
-    console.log(' Total leads found:', leads.length);
+    console.log(
+      'Total leads found:',
+      leads.length
+    );
 
-    // DEBUG: Log each lead's assignment with proper serialization
+    // =====================================================
+    // DEBUG: LOG LEAD ASSIGNMENTS
+    // =====================================================
+
     leads.forEach((lead, index) => {
       console.log(`\n--- Lead ${index + 1} ---`);
+
       console.log('ID:', lead._id);
       console.log('Name:', lead.name);
       console.log('Status:', lead.status);
       console.log('Source:', lead.source);
       console.log('Service Name:', lead.serviceName);
       console.log('Vendor Name:', lead.vendorName);
+
       console.log(
         'assignedSingleVendor type:',
-        typeof lead.assignedSingleVendor,
+        typeof lead.assignedSingleVendor
       );
+
       console.log(
         'assignedSingleVendor:',
-        JSON.stringify(lead.assignedSingleVendor, null, 2),
+        JSON.stringify(
+          lead.assignedSingleVendor,
+          null,
+          2
+        )
       );
-      console.log('assignedVendorGroup type:', typeof lead.assignedVendorGroup);
+
+      console.log(
+        'assignedVendorGroup type:',
+        typeof lead.assignedVendorGroup
+      );
+
       console.log(
         'assignedVendorGroup:',
-        JSON.stringify(lead.assignedVendorGroup, null, 2),
+        JSON.stringify(
+          lead.assignedVendorGroup,
+          null,
+          2
+        )
       );
     });
 
-    // CRITICAL: Convert to JSON to ensure proper serialization
-    const serializedLeads = JSON.parse(JSON.stringify(leads));
+    // =====================================================
+    // SERIALIZE LEADS
+    // =====================================================
 
-    console.log(
-      '\n Serialized leads sample:',
-      JSON.stringify(serializedLeads[0], null, 2),
+    const serializedLeads = JSON.parse(
+      JSON.stringify(leads)
     );
 
-    res.json({ success: true, leads: serializedLeads });
+    console.log(
+      '\nSerialized leads sample:',
+      JSON.stringify(
+        serializedLeads[0],
+        null,
+        2
+      )
+    );
+
+    res.json({
+      success: true,
+      leads: serializedLeads,
+    });
   } catch (error) {
-    console.error(' Error in getAllPublicLeads:', error);
-    res.status(500).json({ success: false, error: error.message });
+    console.error(
+      'Error in getAllPublicLeads:',
+      error
+    );
+
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
   }
 };
 
+// =====================================================
 // GET SINGLE PUBLIC LEAD
+// =====================================================
+
 export const getPublicLeadById = async (req, res) => {
   try {
-    const lead = await PublicLead.findById(req.params.id)
-      .populate('assignedSingleVendor', 'businessName email mobile city')
+    const lead = await PublicLead.findById(
+      req.params.id
+    )
+      .populate(
+        'assignedSingleVendor',
+        'businessName email mobile city'
+      )
       .populate({
         path: 'assignedVendorGroup',
         select: 'groupName members',
-        populate: { path: 'members', select: 'businessName email mobile city' },
+        populate: {
+          path: 'members',
+          select: 'businessName email mobile city',
+        },
       });
 
-    if (!lead)
-      return res
-        .status(404)
-        .json({ success: false, message: 'Lead not found' });
+    if (!lead) {
+      return res.status(404).json({
+        success: false,
+        message: 'Lead not found',
+      });
+    }
 
-    res.json({ success: true, lead });
+    res.json({
+      success: true,
+      lead,
+    });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
   }
 };
 
+// =====================================================
 // UPDATE PUBLIC LEAD
+// =====================================================
+
 export const updatePublicLead = async (req, res) => {
   try {
-    const lead = await PublicLead.findById(req.params.id);
-    if (!lead)
-      return res
-        .status(404)
-        .json({ success: false, message: 'Lead not found' });
+    const lead = await PublicLead.findById(
+      req.params.id
+    );
+
+    if (!lead) {
+      return res.status(404).json({
+        success: false,
+        message: 'Lead not found',
+      });
+    }
 
     const {
       name,
@@ -258,35 +412,85 @@ export const updatePublicLead = async (req, res) => {
       isVerified,
     } = req.body;
 
-    if (name) lead.name = name;
-    if (contact) lead.contact = contact;
-    if (email) lead.email = email;
-    if (address !== undefined) lead.address = address;
-    if (requirementDetails) lead.requirementDetails = requirementDetails;
-    if (eventBudget) lead.eventBudget = eventBudget;
-    if (assignedSingleVendor !== undefined)
-      lead.assignedSingleVendor = assignedSingleVendor;
-    if (assignedVendorGroup !== undefined)
-      lead.assignedVendorGroup = assignedVendorGroup;
-    if (vendorId !== undefined) lead.vendorId = vendorId;
-    if (vendorName !== undefined) lead.vendorName = vendorName;
-    if (source !== undefined) lead.source = source;
-    if (isVerified !== undefined) lead.isVerified = isVerified;
+    if (name) {
+      lead.name = name;
+    }
 
+    if (contact) {
+      lead.contact = contact;
+    }
+
+    if (email) {
+      lead.email = email;
+    }
+
+    if (address !== undefined) {
+      lead.address = address;
+    }
+
+    if (requirementDetails) {
+      lead.requirementDetails =
+        requirementDetails;
+    }
+
+    if (eventBudget) {
+      lead.eventBudget = eventBudget;
+    }
+
+    if (assignedSingleVendor !== undefined) {
+      lead.assignedSingleVendor =
+        assignedSingleVendor;
+    }
+
+    if (assignedVendorGroup !== undefined) {
+      lead.assignedVendorGroup =
+        assignedVendorGroup;
+    }
+
+    if (vendorId !== undefined) {
+      lead.vendorId = vendorId;
+    }
+
+    if (vendorName !== undefined) {
+      lead.vendorName = vendorName;
+    }
+
+    if (source !== undefined) {
+      lead.source = source;
+    }
+
+    if (isVerified !== undefined) {
+      lead.isVerified = isVerified;
+    }
+
+    // Update status based on assignment
     lead.status =
-      lead.assignedSingleVendor || lead.assignedVendorGroup
+      lead.assignedSingleVendor ||
+      lead.assignedVendorGroup
         ? 'assigned'
         : 'new';
 
     await lead.save();
 
-    const populatedLead = await PublicLead.findById(lead._id)
-      .populate('assignedSingleVendor', 'businessName email mobile city')
-      .populate({
-        path: 'assignedVendorGroup',
-        select: 'groupName members',
-        populate: { path: 'members', select: 'businessName email mobile city' },
-      });
+    // =====================================================
+    // POPULATE UPDATED LEAD
+    // =====================================================
+
+    const populatedLead =
+      await PublicLead.findById(lead._id)
+        .populate(
+          'assignedSingleVendor',
+          'businessName email mobile city'
+        )
+        .populate({
+          path: 'assignedVendorGroup',
+          select: 'groupName members',
+          populate: {
+            path: 'members',
+            select:
+              'businessName email mobile city',
+          },
+        });
 
     res.json({
       success: true,
@@ -294,19 +498,30 @@ export const updatePublicLead = async (req, res) => {
       lead: populatedLead,
     });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
   }
 };
 
+// =====================================================
 // DELETE PUBLIC LEAD
+// =====================================================
+
 export const deletePublicLead = async (req, res) => {
   try {
-    const lead = await PublicLead.findByIdAndDelete(req.params.id);
+    const lead =
+      await PublicLead.findByIdAndDelete(
+        req.params.id
+      );
 
-    if (!lead)
-      return res
-        .status(404)
-        .json({ success: false, message: 'Lead not found' });
+    if (!lead) {
+      return res.status(404).json({
+        success: false,
+        message: 'Lead not found',
+      });
+    }
 
     res.json({
       success: true,
@@ -314,6 +529,10 @@ export const deletePublicLead = async (req, res) => {
         'Public lead deleted from Lead Management only. Customer Database not affected.',
     });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
   }
 };
+

@@ -1,9 +1,10 @@
 
 import Lead from "../../model/leadsModel.js";
-import { sendLeadWhatsAppNotification } from "../../utils/sendWhatsapp.js";
+
 // =====================================================
 // CREATE NEW LEAD
 // =====================================================
+
 export const createLead = async (req, res) => {
   try {
     /*
@@ -90,49 +91,7 @@ export const createLead = async (req, res) => {
     console.log("Lead saved successfully:", lead._id);
 
     // =====================================================
-    // SEND WHATSAPP NOTIFICATION
-    // =====================================================
-    //
-    // IMPORTANT:
-    // WhatsApp failure should NOT make the lead submission fail.
-    //
-    // The lead has already been saved above.
-    // Therefore, even if Twilio is temporarily unavailable,
-    // the lead will still appear in the admin panel.
-    // =====================================================
-
-    try {
-      const whatsappResult =
-        await sendLeadWhatsAppNotification({
-          name: lead.name,
-          contact: lead.contact,
-          email: lead.email,
-          address: lead.city,
-          requirementDetails: lead.message,
-          eventBudget: lead.eventBudget,
-          requestedService: lead.requestedService,
-          eventDate: lead.eventDate,
-        });
-
-      if (whatsappResult?.success) {
-        console.log(
-          "WhatsApp lead notification sent successfully"
-        );
-      } else {
-        console.error(
-          "WhatsApp notification failed:",
-          whatsappResult?.error
-        );
-      }
-    } catch (whatsappError) {
-      console.error(
-        "WhatsApp notification error:",
-        whatsappError?.message || whatsappError
-      );
-    }
-
-    // =====================================================
-    // EXISTING RESPONSE
+    // RESPONSE
     // =====================================================
 
     return res.status(201).json({
@@ -140,7 +99,6 @@ export const createLead = async (req, res) => {
       message: "Lead created successfully",
       lead,
     });
-
   } catch (error) {
     console.error("Error creating lead:", error);
 
@@ -152,10 +110,10 @@ export const createLead = async (req, res) => {
   }
 };
 
-
 // =====================================================
 // GET A SPECIFIC LEAD
 // =====================================================
+
 export const getLeadById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -172,7 +130,6 @@ export const getLeadById = async (req, res) => {
       message: "Lead fetched successfully",
       lead,
     });
-
   } catch (error) {
     console.error("Error fetching lead:", error);
 
@@ -183,10 +140,10 @@ export const getLeadById = async (req, res) => {
   }
 };
 
-
 // =====================================================
 // GET ALL LEADS
 // =====================================================
+
 export const getAllLeads = async (req, res) => {
   try {
     const leads = await Lead.find().sort({
@@ -197,7 +154,6 @@ export const getAllLeads = async (req, res) => {
       message: "Leads fetched successfully",
       leads,
     });
-
   } catch (error) {
     console.error("Error fetching leads:", error);
 
@@ -208,10 +164,10 @@ export const getAllLeads = async (req, res) => {
   }
 };
 
-
 // =====================================================
 // DELETE LEAD
 // =====================================================
+
 export const deleteLead = async (req, res) => {
   try {
     const { id } = req.params;
@@ -227,7 +183,6 @@ export const deleteLead = async (req, res) => {
     res.status(200).json({
       message: "Lead deleted successfully",
     });
-
   } catch (error) {
     console.error("Error deleting lead:", error);
 
