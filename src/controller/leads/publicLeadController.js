@@ -1,7 +1,6 @@
 import PublicLead from '../../model/publicLeadModel.js';
 import ServicePage from '../../model/servicePageModel.js';
-import { sendWhatsappMessage } from '../../utils/sendWhatsapp.js';
-
+import { sendLeadWhatsAppNotification } from '../../utils/sendWhatsapp.js';
 // CREATE PUBLIC LEAD
 // CREATE PUBLIC LEAD
 export const createPublicLead = async (req, res) => {
@@ -128,25 +127,17 @@ export const createPublicLead = async (req, res) => {
     });
 
     await lead.save();
-    // Send WhatsApp notification to client
+// =====================================================
+// SEND LEAD COPY TO CLIENT WHATSAPP
+// =====================================================
+
 try {
-  const message = `
-📢 New Enquiry Received
-
-👤 Name: ${lead.name}
-📱 Contact: ${lead.contact}
-📧 Email: ${lead.email || "N/A"}
-🎯 Service: ${lead.serviceName || "N/A"}
-📍 Address: ${lead.address || "N/A"}
-💰 Budget: ${lead.eventBudget || "N/A"}
-
-Requirement:
-${lead.requirementDetails || "N/A"}
-`;
-
-  await sendWhatsappMessage(message);
+  await sendLeadWhatsAppNotification(lead);
 } catch (err) {
-  console.error("WhatsApp notification failed:", err.message);
+  console.error(
+    "WhatsApp notification failed:",
+    err?.message || err
+  );
 }
 
     const populatedLead = await PublicLead.findById(lead._id)
