@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 40
 
     steps:
@@ -37,11 +37,16 @@ jobs:
 
       - name: Build ARM64 Docker image
         run: |
-          docker buildx create --use
-          docker buildx build \
-            --platform linux/arm64 \
-            -t "phozt-backend:${GITHUB_SHA}" \
-            --load .
+          set -euo pipefail
+
+          echo "Runner architecture: $(uname -m)"
+
+          test "$(uname -m)" = "aarch64"
+
+          docker build \
+          --platform linux/arm64 \
+          -t "phozt-backend:${GITHUB_SHA}" \
+          .
 
       - name: Create backend runtime environment
         shell: bash
