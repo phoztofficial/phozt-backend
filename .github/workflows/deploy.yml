@@ -1,60 +1,212 @@
-name: Deploy Backend
+
+name: Deploy Backend Production
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phozt-backend-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
 
     steps:
-      - name: Deploy Backend
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          script: |
-            cd /opt/phozt/backend
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-            git fetch origin
-            git reset --hard origin/main
+      - name: Setup SSH
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
 
-            cat > .env << EOF
-            PORT=${{ secrets.PORT }}
-            NODE_ENV=${{ secrets.NODE_ENV }}
+      - name: Build ARM64 Docker image
+        run: |
+          set -euo pipefail
 
-            MONGO_URI=${{ secrets.MONGO_URI }}
-            JWT_SECRET=${{ secrets.JWT_SECRET }}
+          echo "Runner architecture: $(uname -m)"
 
-            CLOUDINARY_CLOUD_NAME=${{ secrets.CLOUDINARY_CLOUD_NAME }}
-            CLOUDINARY_API_KEY=${{ secrets.CLOUDINARY_API_KEY }}
-            CLOUDINARY_API_SECRET=${{ secrets.CLOUDINARY_API_SECRET }}
+          test "$(uname -m)" = "aarch64"
 
-            EMAIL_USER=${{ secrets.EMAIL_USER }}
-            EMAIL_PASS=${{ secrets.EMAIL_PASS }}
-            ADMIN_EMAIL=${{ secrets.ADMIN_EMAIL }}
+          docker build \
+          --platform linux/arm64 \
+          -t "phozt-backend:${GITHUB_SHA}" \
+          .
 
-            FRONTEND_URL=${{ secrets.FRONTEND_URL }}
+      - name: Create backend runtime environment
+        shell: bash
+        env:
+          PORT: ${{ secrets.PORT }}
+          NODE_ENV: ${{ secrets.NODE_ENV }}
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          FRONTEND_URL: ${{ secrets.FRONTEND_URL }}
+          WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+          WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          WHATSAPP_TEMPLATE_NAME: ${{ secrets.WHATSAPP_TEMPLATE_NAME }}
+          WHATSAPP_TEMPLATE_LANGUAGE: ${{ secrets.WHATSAPP_TEMPLATE_LANGUAGE }}
+          WHATSAPP_LEAD_RECIPIENT_NUMBER: ${{ secrets.WHATSAPP_LEAD_RECIPIENT_NUMBER }}
+          WHATSAPP_LEAD_TEMPLATE_NAME: ${{ secrets.WHATSAPP_LEAD_TEMPLATE_NAME }}
+          WHATSAPP_LEAD_TEMPLATE_LANGUAGE: ${{ secrets.WHATSAPP_LEAD_TEMPLATE_LANGUAGE }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+        run: |
+          set -euo pipefail
+          umask 077
 
-            WHATSAPP_PHONE_NUMBER_ID=${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
-            WHATSAPP_TOKEN=${{ secrets.WHATSAPP_TOKEN }}
-            WHATSAPP_TEMPLATE_NAME=${{ secrets.WHATSAPP_TEMPLATE_NAME }}
-            WHATSAPP_TEMPLATE_LANGUAGE=${{ secrets.WHATSAPP_TEMPLATE_LANGUAGE }}
+          python3 - <<'PY'
+          import json
+          import os
 
-            WHATSAPP_LEAD_RECIPIENT_NUMBER=${{ secrets.WHATSAPP_LEAD_RECIPIENT_NUMBER }}
-            WHATSAPP_LEAD_TEMPLATE_NAME=${{ secrets.WHATSAPP_LEAD_TEMPLATE_NAME }}
-            WHATSAPP_LEAD_TEMPLATE_LANGUAGE=${{ secrets.WHATSAPP_LEAD_TEMPLATE_LANGUAGE }}
+          names = [
+              "PORT", "NODE_ENV", "MONGO_URI", "JWT_SECRET",
+              "CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY",
+              "CLOUDINARY_API_SECRET", "EMAIL_USER", "EMAIL_PASS",
+              "ADMIN_EMAIL", "FRONTEND_URL",
+              "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_TOKEN",
+              "WHATSAPP_TEMPLATE_NAME", "WHATSAPP_TEMPLATE_LANGUAGE",
+              "WHATSAPP_LEAD_RECIPIENT_NUMBER",
+              "WHATSAPP_LEAD_TEMPLATE_NAME",
+              "WHATSAPP_LEAD_TEMPLATE_LANGUAGE",
+              "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
+              "AWS_REGION"
+          ]
 
+          required = ["PORT", "NODE_ENV", "MONGO_URI", "JWT_SECRET"]
+          missing = [name for name in required if not os.getenv(name)]
+          if missing:
+              raise SystemExit("Missing secrets: " + ", ".join(missing))
 
-            AWS_ACCESS_KEY_ID=${{ secrets.AWS_ACCESS_KEY_ID }}
-            AWS_SECRET_ACCESS_KEY=${{ secrets.AWS_SECRET_ACCESS_KEY }}
-            AWS_REGION=${{ secrets.AWS_REGION }}
-            EOF
+          with open("backend-env.json", "w") as f:
+              json.dump({name: os.environ[name] for name in names}, f)
+          PY
 
-            cd /opt/phozt/infra
+      - name: Save Docker image
+        run: |
+          set -euo pipefail
+          docker save "phozt-backend:${GITHUB_SHA}" |
+            gzip -1 > backend-image.tar.gz
 
-            docker compose build backend
-            docker compose up -d backend
+      - name: Transfer to EC2
+        env:
+          HOST: ${{ secrets.EC2_HOST }}
+          USER: ${{ secrets.EC2_USER }}
+        run: |
+          set -euo pipefail
+          scp -i ~/.ssh/id_deploy \
+            -o StrictHostKeyChecking=yes \
+            backend-image.tar.gz backend-env.json \
+            "$USER@$HOST:/tmp/"
+
+      - name: Deploy backend
+        env:
+          HOST: ${{ secrets.EC2_HOST }}
+          USER: ${{ secrets.EC2_USER }}
+        run: |
+          ssh -i ~/.ssh/id_deploy \
+            -o StrictHostKeyChecking=yes \
+            "$USER@$HOST" \
+            "bash -s -- '${GITHUB_SHA}'" <<'REMOTE'
+          set -euo pipefail
+
+          SHA="$1"
+          DIR="/opt/phozt/infra"
+          cd "$DIR"
+
+          test -s /tmp/backend-image.tar.gz
+          test -s /tmp/backend-env.json
+
+          gzip -dc /tmp/backend-image.tar.gz | docker load
+          docker image inspect "phozt-backend:$SHA" >/dev/null
+
+          python3 - <<'PY'
+          import json
+          import os
+
+          with open("/tmp/backend-env.json") as f:
+              values = json.load(f)
+
+          def quote(value):
+              return "'" + value.replace("'", "'\\''") + "'"
+
+          with open("/opt/phozt/infra/backend.env.new", "w") as f:
+              for key, value in values.items():
+                  if "\n" in value or "\r" in value:
+                      raise ValueError("Multiline env values need separate handling")
+                  f.write(f"{key}={quote(value)}\n")
+
+          os.chmod("/opt/phozt/infra/backend.env.new", 0o600)
+          PY
+
+          OLD_TAG=$(sed -n 's/^BACKEND_TAG=//p' .env)
+          OLD_TAG="${OLD_TAG:-initial}"
+
+          cp -p .env .env.rollback
+
+          HAD_ENV=0
+          if [ -f backend.env ]; then
+            cp -p backend.env backend.env.rollback
+            HAD_ENV=1
+          fi
+
+          rollback() {
+            cp .env.rollback .env
+            if [ "$HAD_ENV" = 1 ]; then
+              cp backend.env.rollback backend.env
+            else
+              rm -f backend.env
+            fi
+            if [ "$OLD_TAG" != "initial" ]; then
+              docker compose up -d --no-deps backend
+            fi
+          }
+
+          trap rollback ERR
+
+          mv backend.env.new backend.env
+
+          sed -i \
+            "s/^BACKEND_TAG=.*/BACKEND_TAG=$SHA/" .env
+
+          docker compose up -d --no-deps backend
+
+          sleep 10
+
+          CONTAINER_ID=$(docker compose ps -q backend)
+          test -n "$CONTAINER_ID"
+          test "$(docker inspect -f '{{.State.Running}}' \
+            "$CONTAINER_ID")" = "true"
+
+          trap - ERR
+          rm -f .env.rollback backend.env.rollback
+          rm -f /tmp/backend-image.tar.gz /tmp/backend-env.json
+          echo "Backend deployment successful"
+          REMOTE
+
+      - name: Cleanup runner files
+        if: always()
+        run: |
+          rm -f backend-env.json backend-image.tar.gz
+          rm -f ~/.ssh/id_deploy
