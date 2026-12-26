@@ -1,3 +1,4 @@
+import { env } from "../../config/env.js";
 // ============================================================
 // FILE:
 // src/controller/pages/servicePageController.js
@@ -8,7 +9,7 @@ import mongoose from "mongoose";
 import ServicePage from "../../model/servicePageModel.js";
 import City from "../../model/cityModel.js";
 
-import { uploadImageToCloudinary } from "../../config/cloudinaryUpload.js";
+import { uploadImage, isStoredImage } from "../../utils/imageStorage.js";
 
 import {
   cleanHtml,
@@ -112,12 +113,12 @@ export const createServicePage = async (req, res) => {
 
       if (bannerFile) {
         try {
-          const result = await uploadImageToCloudinary(
+          const result = await uploadImage(
             bannerFile.buffer,
             "servicepage/banners"
           );
 
-          bannerImageUrl = result.secure_url;
+          bannerImageUrl = result.key;
         } catch (error) {
           console.error("Banner upload error:", error);
 
@@ -216,13 +217,13 @@ export const createServicePage = async (req, res) => {
       if (file) {
         try {
           const result =
-            await uploadImageToCloudinary(
+            await uploadImage(
               file.buffer,
               "servicepage/gallery"
             );
 
           uploadedGalleryImages.push({
-            url: result.secure_url,
+            url: result.key,
             caption:
               req.body?.[
                 `galleryCaption${galleryIndex}`
@@ -327,9 +328,7 @@ export const createServicePage = async (req, res) => {
                 vendor?.portfolioImages
               )
                 ? vendor.portfolioImages.filter(
-                    (img) =>
-                      typeof img === "string" &&
-                      img.startsWith("http")
+                    (img) => isStoredImage(img)
                   )
                 : [];
 
@@ -354,13 +353,13 @@ export const createServicePage = async (req, res) => {
               if (imageFile) {
                 try {
                   const result =
-                    await uploadImageToCloudinary(
+                    await uploadImage(
                       imageFile.buffer,
                       "servicepage/portfolio"
                     );
 
                   uploadedImageUrls.push(
-                    result.secure_url
+                    result.key
                   );
                 } catch (error) {
                   console.error(
@@ -1861,7 +1860,7 @@ export const updateServicePage =
           if (file) {
             try {
               const result =
-                await uploadImageToCloudinary(
+                await uploadImage(
                   file.buffer,
                   "servicepage/gallery"
                 );
@@ -1869,7 +1868,7 @@ export const updateServicePage =
               uploadedGalleryImages.push(
                 {
                   url:
-                    result.secure_url,
+                    result.key,
 
                   caption:
                     req.body?.[
@@ -2316,13 +2315,13 @@ export const updateServicePage =
         if (bannerFile) {
           try {
             const result =
-              await uploadImageToCloudinary(
+              await uploadImage(
                 bannerFile.buffer,
                 "servicepage/banners"
               );
 
             servicePage.basicInfo.bannerImage =
-              result.secure_url;
+              result.key;
           } catch (error) {
             console.error(
               "Banner upload error:",
@@ -2399,8 +2398,7 @@ export const updateServicePage =
 
       try {
         const revalidateUrl =
-          process.env
-            .NEXTJS_REVALIDATE_URL ||
+          env.NEXTJS_REVALIDATE_URL ||
           "https://phozt.com/api/revalidate";
 
         await fetch(
@@ -2413,8 +2411,7 @@ export const updateServicePage =
                 "application/json",
 
               "x-revalidate-secret":
-                process.env
-                  .REVALIDATE_SECRET ||
+                env.REVALIDATE_SECRET ||
                 "",
             },
 

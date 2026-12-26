@@ -3,7 +3,7 @@
 import HomePage from '../../model/homePageModel.js';
 import City from '../../model/cityModel.js';
 import Event from '../../model/eventModel.js';
-import { uploadImageToCloudinary } from '../../config/cloudinaryUpload.js';
+import { uploadImage, isStoredImage } from "../../utils/imageStorage.js";
 import sanitizeHtml from 'sanitize-html';
 
 const clampNumber = (value, min, max, fallback = null) => {
@@ -127,12 +127,12 @@ export const createHomePage = async (req, res) => {
 
       if (bannerFile) {
         try {
-          const result = await uploadImageToCloudinary(
+          const result = await uploadImage(
             bannerFile.buffer,
             "homepage/banners"
           );
 
-          bannerImageUrl = result.secure_url;
+          bannerImageUrl = result.key;
         } catch (err) {
           return res.status(400).json({
             success: false,
@@ -157,11 +157,11 @@ export const createHomePage = async (req, res) => {
 
           if (blockFile) {
             try {
-              const result = await uploadImageToCloudinary(
+              const result = await uploadImage(
                 blockFile.buffer,
                 'homepage/blocks'
               );
-              imageUrl = result.secure_url;
+              imageUrl = result.key;
             } catch (uploadError) {
               // Continue without block image if upload fails
             }
@@ -216,7 +216,7 @@ export const createHomePage = async (req, res) => {
             // Keep existing image URLs
             const existingImageUrls = Array.isArray(vendor.portfolioImages)
               ? vendor.portfolioImages.filter(
-                (img) => typeof img === 'string' && img.startsWith('http')
+                (img) => isStoredImage(img)
               )
               : [];
 
@@ -235,11 +235,11 @@ export const createHomePage = async (req, res) => {
 
                 if (imageFile) {
                   try {
-                    const result = await uploadImageToCloudinary(
+                    const result = await uploadImage(
                       imageFile.buffer,
                       'homepage/portfolio'
                     );
-                    uploadedImageUrls.push(result.secure_url);
+                    uploadedImageUrls.push(result.key);
                   } catch (uploadError) {
                     // Continue without this image if upload fails
                   }
@@ -404,17 +404,17 @@ export const createHomePage = async (req, res) => {
   }
 };
 
-// Add this helper function (keep only if you don't have it in your cloudinaryUpload.js file)
-// Remove this if it already exists in cloudinaryUpload.js
+// Add this helper function (keep only if you don't have it in your imageStorage.js file)
+// Remove this if it already exists in imageStorage.js
 const uploadBase64Image = async (base64String, folder = 'homepage') => {
   try {
     // Remove data URL prefix if present
     const base64Data = base64String.replace(/^data:image\/\w+;base64,/, '');
     const buffer = Buffer.from(base64Data, 'base64');
 
-    // Use the imported uploadImageToCloudinary function
-    const result = await uploadImageToCloudinary(buffer, folder);
-    return result.secure_url;
+    // Use the imported uploadImage function
+    const result = await uploadImage(buffer, folder);
+    return result.key;
   } catch (error) {
     console.error('Error uploading Base64 image:', error);
     throw error;
@@ -953,12 +953,12 @@ export const updateHomePage = async (req, res) => {
         : req.files.bannerImage;
 
       if (bannerFile) {
-        const result = await uploadImageToCloudinary(
+        const result = await uploadImage(
           bannerFile.buffer,
           "homepage/banners"
         );
 
-        bannerImageUrl = result.secure_url;
+        bannerImageUrl = result.key;
       }
     }
 
@@ -1012,12 +1012,12 @@ export const updateHomePage = async (req, res) => {
             : req.files[imageKey];
 
           if (file) {
-            const upload = await uploadImageToCloudinary(
+            const upload = await uploadImage(
               file.buffer,
               "homepage/blocks"
             );
 
-            imageUrl = upload.secure_url;
+            imageUrl = upload.key;
           }
         }
 
@@ -1090,9 +1090,7 @@ export const updateHomePage = async (req, res) => {
               vendor.portfolioImages
             )
               ? vendor.portfolioImages.filter(
-                  (img) =>
-                    typeof img === "string" &&
-                    img.startsWith("http")
+                  (img) => isStoredImage(img)
                 )
               : [];
 
@@ -1113,13 +1111,13 @@ export const updateHomePage = async (req, res) => {
 
                 if (imageFile) {
                   const upload =
-                    await uploadImageToCloudinary(
+                    await uploadImage(
                       imageFile.buffer,
                       "homepage/portfolio"
                     );
 
                   uploadedImages.push(
-                    upload.secure_url
+                    upload.key
                   );
                 }
 
@@ -1535,9 +1533,9 @@ export const addBlock = async (req, res) => {
 
     // Check if image file exists in the request (uploading new image)
     if (req.file) {
-      // Upload image to Cloudinary
-      const upload = await uploadImageToCloudinary(req.file.buffer, 'blocks');
-      finalImageUrl = upload.secure_url;
+      // Upload image to S3
+      const upload = await uploadImage(req.file.buffer, 'blocks');
+      finalImageUrl = upload.key;
     }
 
     const updatedHomePage = await HomePage.findByIdAndUpdate(
@@ -1591,8 +1589,8 @@ export const updateBlock = async (req, res) => {
 
     // Check if a new image file is uploaded
     if (req.file) {
-      const upload = await uploadImageToCloudinary(req.file.buffer, 'blocks');
-      updateData.imageUrl = upload.secure_url;
+      const upload = await uploadImage(req.file.buffer, 'blocks');
+      updateData.imageUrl = upload.key;
     }
 
     // Prepare the update object

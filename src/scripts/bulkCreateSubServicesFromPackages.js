@@ -29,13 +29,11 @@
 // connects (e.g. config/db.js) and swap this out to match if needed.
 
 import mongoose from 'mongoose';
-import dotenv from 'dotenv';
+import { env } from '../config/env.js';
 import ServicePage from '../model/servicePageModel.js';
 import SubService from '../model/subServiceModel.js';
 
-dotenv.config();
-
-const MONGODB_URI = process.env.MONGODB_URI || process.env.MONGO_URI;
+const MONGODB_URI = env.MONGO_URI;
 
 function slugify(text = '') {
   return text

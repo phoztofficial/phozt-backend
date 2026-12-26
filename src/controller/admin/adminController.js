@@ -1,4 +1,4 @@
-import dotenv from 'dotenv';
+import { env } from "../../config/env.js";
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 import VendorGroup from '../../model/vendorGroupModel.js';
@@ -12,7 +12,6 @@ import PublicLead from '../../model/publicLeadModel.js';
 
 import Portfolio from '../../model/portfolioModel.js';
 import mongoose from 'mongoose';
-dotenv.config();
 
 export const adminLogin = async (req, res) => {
   try {
@@ -24,7 +23,7 @@ export const adminLogin = async (req, res) => {
       });
     }
 
-    if (identifier !== process.env.ADMIN_EMAIL) {
+    if (identifier !== env.ADMIN_EMAIL) {
       return res.status(401).json({ message: 'Invalid admin credentials' });
     }
 
@@ -40,7 +39,7 @@ export const adminLogin = async (req, res) => {
 
     const token = jwt.sign(
       { admin: true, email: identifier },
-      process.env.JWT_SECRET,
+      env.JWT_SECRET,
       { expiresIn: '30d' },
     );
 
@@ -59,7 +58,7 @@ export const adminForgotPassword = async (req, res) => {
 
   if (!email) return res.status(400).json({ message: 'Email is required' });
 
-  if (email !== process.env.ADMIN_EMAIL) {
+  if (email !== env.ADMIN_EMAIL) {
     return res.status(403).json({ message: 'Unauthorized email' });
   }
 

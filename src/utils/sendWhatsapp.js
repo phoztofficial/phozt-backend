@@ -1,7 +1,6 @@
-import dotenv from "dotenv";
+import { env } from "../config/env.js";
 import axios from "axios";
 
-dotenv.config();
 
 // =====================================================
 // FORMAT PHONE NUMBER FOR WHATSAPP
@@ -43,7 +42,7 @@ const formatForWhatsApp = phoneNumber => {
 // =====================================================
 
 const getWhatsAppMessagesUrl = () => {
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  const phoneNumberId = env.WHATSAPP_PHONE_NUMBER_ID;
 
   if (!phoneNumberId) {
     throw new Error(
@@ -88,13 +87,13 @@ export const sendWhatsappMessage = async ({
     // Validate Meta credentials
     // -------------------------------------------------
 
-    if (!process.env.WHATSAPP_PHONE_NUMBER_ID) {
+    if (!env.WHATSAPP_PHONE_NUMBER_ID) {
       throw new Error(
         "WHATSAPP_PHONE_NUMBER_ID is not configured"
       );
     }
 
-    if (!process.env.WHATSAPP_TOKEN) {
+    if (!env.WHATSAPP_TOKEN) {
       throw new Error(
         "WHATSAPP_TOKEN is not configured"
       );
@@ -175,7 +174,7 @@ export const sendWhatsappMessage = async ({
       payload,
       {
         headers: {
-          Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
+          Authorization: `Bearer ${env.WHATSAPP_TOKEN}`,
           "Content-Type": "application/json",
         },
         timeout: 15000,
@@ -285,20 +284,20 @@ export const sendLeadWhatsAppNotification =
       // -------------------------------------------------
 
       const phoneNumberId =
-        process.env.WHATSAPP_PHONE_NUMBER_ID;
+        env.WHATSAPP_PHONE_NUMBER_ID;
 
       const accessToken =
-        process.env.WHATSAPP_TOKEN;
+        env.WHATSAPP_TOKEN;
 
       const templateName =
-        process.env.WHATSAPP_LEAD_TEMPLATE_NAME;
+        env.WHATSAPP_LEAD_TEMPLATE_NAME;
 
       const templateLanguage =
-        process.env.WHATSAPP_LEAD_TEMPLATE_LANGUAGE ||
+        env.WHATSAPP_LEAD_TEMPLATE_LANGUAGE ||
         "en_US";
 
       const recipientNumber =
-        process.env.WHATSAPP_LEAD_RECIPIENT_NUMBER;
+        env.WHATSAPP_LEAD_RECIPIENT_NUMBER;
 
       if (!phoneNumberId) {
         return {
@@ -660,7 +659,7 @@ export const sendWhatsAppOTP = async ({
     // -------------------------------------------------
 
     if (
-      !process.env.WHATSAPP_PHONE_NUMBER_ID
+      !env.WHATSAPP_PHONE_NUMBER_ID
     ) {
       return {
         success: false,
@@ -673,7 +672,7 @@ export const sendWhatsAppOTP = async ({
     // Validate WhatsApp token
     // -------------------------------------------------
 
-    if (!process.env.WHATSAPP_TOKEN) {
+    if (!env.WHATSAPP_TOKEN) {
       return {
         success: false,
         error:
@@ -686,7 +685,7 @@ export const sendWhatsAppOTP = async ({
     // -------------------------------------------------
 
     if (
-      !process.env.WHATSAPP_TEMPLATE_NAME
+      !env.WHATSAPP_TEMPLATE_NAME
     ) {
       return {
         success: false,
@@ -700,7 +699,7 @@ export const sendWhatsAppOTP = async ({
     // -------------------------------------------------
 
     if (
-      !process.env.WHATSAPP_TEMPLATE_LANGUAGE
+      !env.WHATSAPP_TEMPLATE_LANGUAGE
     ) {
       return {
         success: false,
@@ -747,12 +746,12 @@ export const sendWhatsAppOTP = async ({
 
     console.log(
       "OTP template:",
-      process.env.WHATSAPP_TEMPLATE_NAME
+      env.WHATSAPP_TEMPLATE_NAME
     );
 
     console.log(
       "OTP language:",
-      process.env.WHATSAPP_TEMPLATE_LANGUAGE
+      env.WHATSAPP_TEMPLATE_LANGUAGE
     );
 
     console.log(
@@ -764,7 +763,7 @@ export const sendWhatsAppOTP = async ({
     // -------------------------------------------------
 
     const url =
-      `https://graph.facebook.com/v23.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
+      `https://graph.facebook.com/v23.0/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
 
     const payload = {
       messaging_product: "whatsapp",
@@ -776,11 +775,11 @@ export const sendWhatsAppOTP = async ({
 
       template: {
         name:
-          process.env.WHATSAPP_TEMPLATE_NAME,
+          env.WHATSAPP_TEMPLATE_NAME,
 
         language: {
           code:
-            process.env.WHATSAPP_TEMPLATE_LANGUAGE,
+            env.WHATSAPP_TEMPLATE_LANGUAGE,
         },
 
         components: [
@@ -828,7 +827,7 @@ export const sendWhatsAppOTP = async ({
       {
         headers: {
           Authorization:
-            `Bearer ${process.env.WHATSAPP_TOKEN}`,
+            `Bearer ${env.WHATSAPP_TOKEN}`,
 
           "Content-Type":
             "application/json",

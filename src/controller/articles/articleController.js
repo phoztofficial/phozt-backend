@@ -3,7 +3,7 @@
 
 import Article from "../../model/articleModel.js";
 import ArticleView from "../../model/articleViewModel.js";
-import { uploadImageToCloudinary } from "../../config/cloudinaryUpload.js";
+import { uploadImage } from "../../utils/imageStorage.js";
 import mongoose from "mongoose";
 
 /* =========================================================
@@ -39,13 +39,13 @@ const getUploadedImageUrls = async (files = [], pageCategory = "general") => {
   }
 
   for (const file of files) {
-    const result = await uploadImageToCloudinary(
+    const result = await uploadImage(
       file.buffer,
       `articles/${pageCategory}`,
     );
 
-    if (result?.secure_url) {
-      imageUrls.push(result.secure_url);
+    if (result?.key) {
+      imageUrls.push(result.key);
     }
   }
 

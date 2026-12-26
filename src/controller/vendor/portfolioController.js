@@ -1,5 +1,5 @@
 import Portfolio from "../../model/portfolioModel.js";
-import { uploadImageToCloudinary } from "../../config/cloudinaryUpload.js";
+import { uploadImage } from "../../utils/imageStorage.js";
 
 // Add image to portfolio
 export const addPortfolioImage = async (req, res) => {
@@ -12,23 +12,23 @@ export const addPortfolioImage = async (req, res) => {
       return res.status(400).json({ message: "Section name and image file are required" });
     }
 
-    // Upload image to Cloudinary
-    const result = await uploadImageToCloudinary(file.buffer, `portfolio/${vendorId}/${sectionName}`);
+    // Upload image to S3
+    const result = await uploadImage(file.buffer, `portfolio/${vendorId}/${sectionName}`);
 
     // Find or create vendor portfolio
     let portfolio = await Portfolio.findOne({ vendor: vendorId });
     if (!portfolio) {
       portfolio = new Portfolio({
         vendor: vendorId,
-        sections: [{ name: sectionName, images: [result.secure_url] }],
+        sections: [{ name: sectionName, images: [result.key] }],
       });
     } else {
       // Check if section exists
       const sectionIndex = portfolio.sections.findIndex(s => s.name === sectionName);
       if (sectionIndex === -1) {
-        portfolio.sections.push({ name: sectionName, images: [result.secure_url] });
+        portfolio.sections.push({ name: sectionName, images: [result.key] });
       } else {
-        portfolio.sections[sectionIndex].images.push(result.secure_url);
+        portfolio.sections[sectionIndex].images.push(result.key);
       }
     }
 

@@ -55,9 +55,6 @@ jobs:
           NODE_ENV: ${{ secrets.NODE_ENV }}
           MONGO_URI: ${{ secrets.MONGO_URI }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
-          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
-          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
-          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
           EMAIL_USER: ${{ secrets.EMAIL_USER }}
           EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
@@ -72,6 +69,7 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_REGION: ${{ secrets.AWS_REGION }}
+          S3_BUCKET_NAME: ${{ secrets.S3_BUCKET_NAME }}
         run: |
           set -euo pipefail
           umask 077
@@ -82,8 +80,7 @@ jobs:
 
           names = [
               "PORT", "NODE_ENV", "MONGO_URI", "JWT_SECRET",
-              "CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY",
-              "CLOUDINARY_API_SECRET", "EMAIL_USER", "EMAIL_PASS",
+              "EMAIL_USER", "EMAIL_PASS",
               "ADMIN_EMAIL", "FRONTEND_URL",
               "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_TOKEN",
               "WHATSAPP_TEMPLATE_NAME", "WHATSAPP_TEMPLATE_LANGUAGE",
@@ -91,10 +88,10 @@ jobs:
               "WHATSAPP_LEAD_TEMPLATE_NAME",
               "WHATSAPP_LEAD_TEMPLATE_LANGUAGE",
               "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
-              "AWS_REGION"
+              "AWS_REGION", "S3_BUCKET_NAME"
           ]
 
-          required = ["PORT", "NODE_ENV", "MONGO_URI", "JWT_SECRET"]
+          required = ["PORT", "NODE_ENV", "MONGO_URI", "JWT_SECRET", "S3_BUCKET_NAME"]
           missing = [name for name in required if not os.getenv(name)]
           if missing:
               raise SystemExit("Missing secrets: " + ", ".join(missing))

@@ -1,7 +1,7 @@
 // [SERVER] backend/controller/Header/headerController.js
 
 import Header from "../../model/headerModel.js";
-import { uploadImageToCloudinary } from "../../config/cloudinaryUpload.js";
+import { uploadImage } from "../../utils/imageStorage.js";
 
 // create-header
 export const upsertHeader = async (req, res) => {
@@ -19,27 +19,27 @@ export const upsertHeader = async (req, res) => {
 
     // Upload images if provided
     if (req.files?.siteLogo?.[0]) {
-      const result = await uploadImageToCloudinary(
+      const result = await uploadImage(
         req.files.siteLogo[0].buffer,
         "header/logo"
       );
-      siteLogoUrl = result.secure_url;
+      siteLogoUrl = result.key;
     }
 
     if (req.files?.siteIcon?.[0]) {
-      const result = await uploadImageToCloudinary(
+      const result = await uploadImage(
         req.files.siteIcon[0].buffer,
         "header/icon"
       );
-      siteIconUrl = result.secure_url;
+      siteIconUrl = result.key;
     }
 
     if (req.files?.headerImage?.[0]) {
-      const result = await uploadImageToCloudinary(
+      const result = await uploadImage(
         req.files.headerImage[0].buffer,
         "header/image"
       );
-      headerImageUrl = result.secure_url;
+      headerImageUrl = result.key;
     }
 
     // Update final object

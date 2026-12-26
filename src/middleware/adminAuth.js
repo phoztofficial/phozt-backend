@@ -1,3 +1,4 @@
+import { env } from "../config/env.js";
 import jwt from "jsonwebtoken";
 
 export const adminAuth = (req, res, next) => {
@@ -10,7 +11,7 @@ export const adminAuth = (req, res, next) => {
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, env.JWT_SECRET);
     req.admin = decoded;
     next();
   } catch (err) {
@@ -25,7 +26,7 @@ export const adminAuth = (req, res, next) => {
 
 // export const adminAuth = (req, res, next) => {
 //   //  Skip token verification when in test mode
-//   if (process.env.NODE_ENV === "test") {
+//   if (env.NODE_ENV === "test") {
 //     console.log("Auth skipped in testing mode");
 //     return next();
 //   }
@@ -42,7 +43,7 @@ export const adminAuth = (req, res, next) => {
 //   }
 
 //   try {
-//     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+//     const decoded = jwt.verify(token, env.JWT_SECRET);
 //     req.admin = decoded;
 //     next();
 //   } catch (err) {

@@ -5,7 +5,7 @@ const portfolioSchema = new mongoose.Schema({
   sections: [
     {
       name: { type: String, required: true }, // e.g., Wedding, Birthday
-      images: [{ type: String }], // Cloudinary URLs
+      images: [{ type: String }], // S3 object keys (relative paths)
     },
   ],
 }, { timestamps: true });

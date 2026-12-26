@@ -1,7 +1,7 @@
 // [SERVER] src/controller/pages/subServiceController.js
 
 import SubService from "../../model/subServiceModel.js";
-import { uploadImageToCloudinary } from "../../config/cloudinaryUpload.js";
+import { uploadImage, isStoredImage } from "../../utils/imageStorage.js";
 import {
   cleanHtml,
   normalizeFaqs,
@@ -58,16 +58,15 @@ const normalizeReviews = (rawReviews) => {
  *     — a brand-new upload OR a replacement for an existing image;
  *       `fieldName` points at the matching file in the multipart
  *       request (e.g. "gallery_image0"), which gets uploaded to
- *       Cloudinary here and substituted into this exact slot.
+ *       S3 here and substituted into this exact slot.
  * Walking this array in order — rather than concatenating "existing"
  * and "new" groups separately — is what makes drag-reorder and
  * in-place image replacement actually persist correctly.
  *
- * `replacesUrl`, when present, is the Cloudinary URL this new image
- * is replacing. No Cloudinary-delete utility is wired up in
- * cloudinaryUpload.js yet, so the old asset is left in place (orphaned)
- * rather than deleted — add a deleteImageFromCloudinary helper there
- * and call it here if stale-asset cleanup is wanted.
+ * `replacesUrl`, when present, is the stored image value (S3 key or
+ * legacy URL) this new image is replacing. imageStorage.js exports
+ * deleteImage(), but it is not called here yet, so the old object is
+ * left in place (orphaned) rather than deleted.
  *
  * LEGACY FALLBACK — no gallery.order present:
  * Older callers may still send `gallery.images` (existing URLs only)
@@ -93,12 +92,12 @@ const buildGalleryImages = async (galleryPayload, grouped, body) => {
         const file = grouped[entry.fieldName]?.[0];
         if (!file) continue; // file missing from request — skip this slot
 
-        const result = await uploadImageToCloudinary(
+        const result = await uploadImage(
           file.buffer,
           "subservice/gallery"
         );
 
-        images.push({ url: result.secure_url, caption: entry.caption || "" });
+        images.push({ url: result.key, caption: entry.caption || "" });
       }
     }
 
@@ -107,18 +106,18 @@ const buildGalleryImages = async (galleryPayload, grouped, body) => {
 
   // ---- legacy fallback (no ordered manifest sent) ----
   const existingGalleryUrls = Array.isArray(galleryPayload.images)
-    ? galleryPayload.images.filter((img) => img?.url?.startsWith("http"))
+    ? galleryPayload.images.filter((img) => isStoredImage(img?.url))
     : [];
 
   const uploadedGalleryImages = [];
   let i = 0;
   while (grouped[`gallery_image${i}`]?.[0]) {
-    const result = await uploadImageToCloudinary(
+    const result = await uploadImage(
       grouped[`gallery_image${i}`][0].buffer,
       "subservice/gallery"
     );
     uploadedGalleryImages.push({
-      url: result.secure_url,
+      url: result.key,
       caption: body?.[`gallery_caption${i}`] || "",
     });
     i++;
@@ -251,12 +250,12 @@ export const createSubService = async (req, res) => {
     let image = parsedData.image || "";
 
     if (grouped.image?.[0]) {
-      const result = await uploadImageToCloudinary(
+      const result = await uploadImage(
         grouped.image[0].buffer,
         "subservice/card"
       );
 
-      image = result.secure_url;
+      image = result.key;
     }
 
     const galleryImages = await buildGalleryImages(pageData.gallery, grouped, req.body);
@@ -425,11 +424,11 @@ export const updateSubService = async (req, res) => {
     const parsedData = extractSubServiceFields(req.body);
 
     if (grouped.image?.[0]) {
-      const result = await uploadImageToCloudinary(
+      const result = await uploadImage(
         grouped.image[0].buffer,
         "subservice/card"
       );
-      parsedData.image = result.secure_url;
+      parsedData.image = result.key;
     }
 
     Object.entries(parsedData).forEach(([key, value]) => {
@@ -440,11 +439,11 @@ export const updateSubService = async (req, res) => {
     let pageData = extractSubServicePageFields(req.body);
 
     if (grouped.bannerImage?.[0]) {
-      const result = await uploadImageToCloudinary(
+      const result = await uploadImage(
         grouped.bannerImage[0].buffer,
         "subservice/banners"
       );
-      pageData.basicInfo = { ...(pageData.basicInfo || {}), bannerImage: result.secure_url };
+      pageData.basicInfo = { ...(pageData.basicInfo || {}), bannerImage: result.key };
     }
 
     if (pageData.basicInfo) {

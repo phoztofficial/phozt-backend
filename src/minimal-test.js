@@ -1,19 +1,22 @@
-const mongoose = require('mongoose');
-const dns = require('dns');
+// Quick MongoDB connectivity check.
+// Usage: node src/minimal-test.js   (reads MONGO_URI from .env)
 
-console.log('Node version:', process.version);
-console.log('DNS servers:', dns.getServers());
+import mongoose from "mongoose";
+import dns from "dns";
+import { env } from "./config/env.js";
 
-const uri = process.env.MONGO_URI || 'mongodb+srv://phoztprobackend:phoztpro1432@cluster0.t9qdfkd.mongodb.net/phoztDB?retryWrites=true&w=majority';
+console.log("Node version:", process.version);
+console.log("DNS servers:", dns.getServers());
 
-mongoose.connect(uri, {
-  serverSelectionTimeoutMS: 5000,
-  connectTimeoutMS: 10000
-})
-.then(() => console.log('Connected'))
-.catch(err => {
-  console.error('Error name:', err.name);
-  console.error('Error code:', err.code);
-  console.error('Error message:', err.message);
-  console.error('Full error:', err);
-});
+mongoose
+  .connect(env.MONGO_URI, {
+    serverSelectionTimeoutMS: 5000,
+    connectTimeoutMS: 10000,
+  })
+  .then(() => console.log("Connected"))
+  .catch((err) => {
+    console.error("Error name:", err.name);
+    console.error("Error code:", err.code);
+    console.error("Error message:", err.message);
+    console.error("Full error:", err);
+  });

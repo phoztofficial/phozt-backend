@@ -1,3 +1,4 @@
+import { env } from "../../config/env.js";
 import crypto from 'crypto';
 import { SNSClient, PublishCommand } from '@aws-sdk/client-sns';
 import Otp from '../../model/otpModel.js';
@@ -6,10 +7,10 @@ import { sendWhatsAppOTP } from '../../utils/sendWhatsapp.js';
 
 // Initialize SNS client
 const snsClient = new SNSClient({
-  region: process.env.AWS_REGION || 'ap-south-1',
+  region: env.AWS_REGION || 'ap-south-1',
   credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+    accessKeyId: env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
   },
 });
 
@@ -74,7 +75,7 @@ return res.status(200).json({
   message: 'OTP sent successfully on WhatsApp',
   data: {
     otp:
-      process.env.NODE_ENV === 'development'
+      env.NODE_ENV === 'development'
         ? otp
         : undefined,
   },
@@ -144,7 +145,7 @@ return res.status(200).json({
   message: 'OTP resent successfully',
   data: {
     otp:
-      process.env.NODE_ENV === 'development'
+      env.NODE_ENV === 'development'
         ? newOtp
         : undefined,
   },

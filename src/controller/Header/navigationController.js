@@ -1,6 +1,6 @@
 import NavigationService from '../../model/navigationServiceModel.js';
 import SubService from '../../model/subServiceModel.js';
-import { uploadImageToCloudinary } from '../../config/cloudinaryUpload.js';
+import { uploadImage } from "../../utils/imageStorage.js";
 
 //create-navigation-service
 export const createNavigationService = async (req, res) => {
@@ -20,11 +20,11 @@ export const createSubService = async (req, res) => {
     let imageUrl = '';
 
     if (req.file) {
-      const upload = await uploadImageToCloudinary(
+      const upload = await uploadImage(
         req.file.buffer,
         'subServices',
       );
-      imageUrl = upload.secure_url;
+      imageUrl = upload.key;
     }
 
     const subService = await SubService.create({
@@ -212,11 +212,11 @@ export const updateSubService = async (req, res) => {
     let updateData = { ...req.body };
 
     if (req.file) {
-      const upload = await uploadImageToCloudinary(
+      const upload = await uploadImage(
         req.file.buffer,
         'subServices',
       );
-      updateData.image = upload.secure_url;
+      updateData.image = upload.key;
     }
 
     const updated = await SubService.findByIdAndUpdate(

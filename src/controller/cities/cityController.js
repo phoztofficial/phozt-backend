@@ -1,5 +1,5 @@
 import City from "../../model/cityModel.js";
-import { uploadImageToCloudinary } from "../../config/cloudinaryUpload.js";
+import { uploadImage } from "../../utils/imageStorage.js";
 import geoip from "geoip-lite";
 // **City CRUD Operations**
 
@@ -39,11 +39,11 @@ let cityImage = "";
 
 if (req.file) {
   try {
-    const result = await uploadImageToCloudinary(
+    const result = await uploadImage(
       req.file.buffer,
       "cities"
     );
-    cityImage = result.secure_url;
+    cityImage = result.key;
   } catch (err) {
     return res.status(400).json({
       success: false,
@@ -186,11 +186,11 @@ if (updateData.cityName) {
    // If a new image is uploaded, replace the old one
     if (req.file) {
       try {
-        const result = await uploadImageToCloudinary(
+        const result = await uploadImage(
           req.file.buffer,
           "cities"
         );
-        updateData.cityImage = result.secure_url;
+        updateData.cityImage = result.key;
       } catch (err) {
         return res.status(400).json({
           success: false,

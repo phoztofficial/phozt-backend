@@ -1,6 +1,6 @@
+import { env } from "../../config/env.js";
 import Vendor from '../../model/vendorAuthModel.js';
 import jwt from 'jsonwebtoken';
-import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs'; // ADD THIS IMPORT
 import { sendEmail } from '../../utils/sendEmail.js';
 import VendorGroup from '../../model/vendorGroupModel.js';
@@ -9,7 +9,6 @@ import PublicLead from '../../model/publicLeadModel.js';
 import AdminLead from '../../model/AdminLeadModel.js';
 import HomePage from '../../model/homePageModel.js';
 
-dotenv.config();
 
 // Vendor Login with Email and Password
 export const vendorLogin = async (req, res) => {
@@ -56,7 +55,7 @@ export const vendorLogin = async (req, res) => {
         email: vendor.email,
         businessName: vendor.businessName,
       },
-      process.env.JWT_SECRET,
+      env.JWT_SECRET,
       { expiresIn: '7d' },
     );
 
@@ -159,7 +158,7 @@ export const verifyVendorOtp = async (req, res) => {
     // Generate JWT token
     const token = jwt.sign(
       { vendorId: vendor._id, email: vendor.email },
-      process.env.JWT_SECRET,
+      env.JWT_SECRET,
       { expiresIn: '3d' },
     );
 

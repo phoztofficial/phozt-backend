@@ -1,7 +1,7 @@
+import { env } from "./config/env.js";
 // [SERVER] /Users/personal/Desktop/Phozt-server/phozt-backend/src/server.js
 
 import express from "express";
-import dotenv from "dotenv";
 import mongoose from "mongoose";
 import cors from "cors";
 import compression from "compression";
@@ -20,7 +20,6 @@ import sitemapRouter from "./routes/sitemap.js";
 import courseRoutes from "./routes/course.js";
 import mentorRoutes from "./routes/mentor.js";
 
-dotenv.config();
 
 const app = express();
 
@@ -439,7 +438,7 @@ app.use(
 
 mongoose
   .connect(
-    process.env.MONGO_URI
+    env.MONGO_URI
   )
   .then(
     () => {
@@ -486,7 +485,7 @@ process.on(
 ========================================================= */
 
 const PORT =
-  process.env.PORT || 8080;
+  env.PORT || 8080;
 
 app.listen(
   PORT,

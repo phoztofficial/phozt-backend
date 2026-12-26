@@ -1,6 +1,6 @@
 import PrimaryFooter from '../../model/primaryFooterModel.js';
 import SecondaryFooter from '../../model/secondaryFooterModel.js';
-import { uploadImageToCloudinary } from '../../config/cloudinaryUpload.js';
+import { uploadImage } from "../../utils/imageStorage.js";
 import City from '../../model/cityModel.js';
 
 // ======== PRIMARY FOOTER ========
@@ -10,8 +10,8 @@ export const upsertPrimaryFooter = async (req, res) => {
   try {
     let imageUrl = '';
     if (req.file) {
-      const upload = await uploadImageToCloudinary(req.file.buffer, 'footer');
-      imageUrl = upload.secure_url;
+      const upload = await uploadImage(req.file.buffer, 'footer');
+      imageUrl = upload.key;
     }
 
     // Parse JSON string fields if they exist

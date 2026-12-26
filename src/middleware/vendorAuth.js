@@ -1,3 +1,4 @@
+import { env } from "../config/env.js";
 import jwt from "jsonwebtoken";
 import Vendor from "../model/vendorAuthModel.js";
 
@@ -13,7 +14,7 @@ export const vendorAuth = async (req, res, next) => {
     }
 
     // Verify token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, env.JWT_SECRET);
 
     // Find vendor using vendorId from token
     const vendor = await Vendor.findById(decoded.vendorId);
@@ -37,7 +38,7 @@ export const vendorAuth = async (req, res, next) => {
 // export const vendorAuth = async (req, res, next) => {
 //   try {
 //     //  Skip token verification when in test mode
-//     if (process.env.NODE_ENV === "test") {
+//     if (env.NODE_ENV === "test") {
 //       console.log("Vendor auth skipped in testing mode");
 //       return next();
 //     }
@@ -54,7 +55,7 @@ export const vendorAuth = async (req, res, next) => {
 //     }
 
 //     // Verify token
-//     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+//     const decoded = jwt.verify(token, env.JWT_SECRET);
 
 //     // Find vendor using vendorId from token
 //     const vendor = await Vendor.findById(decoded.vendorId);
