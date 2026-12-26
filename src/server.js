@@ -45,6 +45,7 @@ const allowedOrigins = [
   "https://phozt.com",
   "https://www.phozt.com",
 
+  
   // Production admin panel
   "https://admin.phozt.com",
   "https://backend.phozt.com",
