@@ -48,7 +48,9 @@ const allowedOrigins = [
 
   // Production admin panel
   "https://admin.phozt.com",
-  "https://backend.phozt.com"
+  "https://backend.phozt.com",
+  "https://phozt-next.vercel.app",
+  "https://phozt-admin.vercel.app"
 ];
 
 /*
