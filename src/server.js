@@ -108,7 +108,7 @@ app.use(cors(corsOptions));
  *
  * This is important for:
  *
- * OPTIONS /api/admin/admin-login
+ * OPTIONS /admin/admin-login
  */
 app.use((req, res, next) => {
   if (req.method === "OPTIONS") {
@@ -231,7 +231,7 @@ app.use(
        */
       else if (
         req.headers.authorization ||
-        req.path.startsWith("/api/admin/")
+        req.path.startsWith("/admin/")
       ) {
         res.setHeader(
           "Cache-Control",
@@ -243,7 +243,8 @@ app.use(
        * Other API routes
        */
       else if (
-        req.path.startsWith("/api/")
+        req.path.startsWith("/") &&
+        req.path !== "/"
       ) {
         res.setHeader(
           "Cache-Control",
@@ -264,7 +265,7 @@ app.use(
  * ADMIN
  */
 app.use(
-  "/api/admin",
+  "/admin",
   adminRoutes
 );
 
@@ -272,7 +273,7 @@ app.use(
  * VENDOR
  */
 app.use(
-  "/api/vendor",
+  "/vendor",
   vendorRoutes
 );
 
@@ -280,7 +281,7 @@ app.use(
  * HEADER
  */
 app.use(
-  "/api/header",
+  "/header",
   headerRoutes
 );
 
@@ -288,7 +289,7 @@ app.use(
  * NAVIGATION
  */
 app.use(
-  "/api/navigation",
+  "/navigation",
   navigationRoutes
 );
 
@@ -296,7 +297,7 @@ app.use(
  * FOOTER
  */
 app.use(
-  "/api/footer",
+  "/footer",
   footerRoutes
 );
 
@@ -304,7 +305,7 @@ app.use(
  * CITIES
  */
 app.use(
-  "/api/cities",
+  "/cities",
   citiesRoutes
 );
 
@@ -312,7 +313,7 @@ app.use(
  * PAGES
  */
 app.use(
-  "/api/pages",
+  "/pages",
   pagesRoutes
 );
 
@@ -320,7 +321,7 @@ app.use(
  * SERVICE PAGES
  */
 app.use(
-  "/api/servicepages",
+  "/servicepages",
   servicePageRoutes
 );
 
@@ -328,7 +329,7 @@ app.use(
  * PUBLIC LEADS
  */
 app.use(
-  "/api/public",
+  "/public",
   publicRoutes
 );
 
@@ -336,7 +337,7 @@ app.use(
  * ARTICLES
  */
 app.use(
-  "/api/articles",
+  "/articles",
   articleRoutes
 );
 
@@ -344,7 +345,7 @@ app.use(
  * SITEMAP
  */
 app.use(
-  "/api",
+  "/",
   sitemapRouter
 );
 
@@ -352,7 +353,7 @@ app.use(
  * COURSES
  */
 app.use(
-  "/api/course",
+  "/course",
   courseRoutes
 );
 
@@ -360,7 +361,7 @@ app.use(
  * MENTORS
  */
 app.use(
-  "/api/mentor",
+  "/mentor",
   mentorRoutes
 );
 
@@ -508,4 +509,3 @@ app.listen(
     );
   }
 );
-
