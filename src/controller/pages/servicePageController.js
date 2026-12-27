@@ -23,7 +23,7 @@ import {
 
 // ============================================================
 // CREATE SERVICE PAGE
-// POST /api/servicepages
+// POST /servicepages
 // ============================================================
 
 export const createServicePage = async (req, res) => {
@@ -679,7 +679,7 @@ export const createServicePage = async (req, res) => {
 };
 // ============================================================
 // GET SERVICE PAGE BY BASIC INFO SLUG
-// GET /api/servicepages/slug/:slugUrl
+// GET /servicepages/slug/:slugUrl
 // ============================================================
 
 export const getServicePageByBasicInfoSlug =
@@ -994,7 +994,7 @@ export const getServicePageByBasicInfoSlug =
 
 // ============================================================
 // GET ALL SERVICE PAGES
-// GET /api/servicepages
+// GET /servicepages
 // ============================================================
 
 export const getAllServicePages =
@@ -1358,7 +1358,7 @@ export const getAllServicePages =
   };
   // ============================================================
 // GET SERVICE PAGE BY ID
-// GET /api/servicepages/:id
+// GET /servicepages/:id
 // ============================================================
 
 export const getServicePageById =
@@ -1412,7 +1412,7 @@ export const getServicePageById =
 
 // ============================================================
 // GET SERVICE PAGE BY SLUG
-// GET /api/servicepages/slug/:slug
+// GET /servicepages/slug/:slug
 // ============================================================
 
 export const getServicePageBySlug =
@@ -1474,7 +1474,7 @@ export const getServicePageBySlug =
 
 // ============================================================
 // UPDATE SERVICE PAGE
-// PUT /api/servicepages/:id
+// PUT /servicepages/:id
 // ============================================================
 
 export const updateServicePage =
@@ -2496,7 +2496,7 @@ export const updateServicePage =
 
 // ============================================================
 // DELETE SERVICE PAGE
-// DELETE /api/servicepages/:id
+// DELETE /servicepages/:id
 // ============================================================
 //
 // THIS FUNCTION FIXES YOUR CURRENT ERROR:
@@ -2560,7 +2560,7 @@ export const deleteServicePage =
 
 // ============================================================
 // DELETE SERVICE REVIEW
-// DELETE /api/pages/service/:id/reviews/:reviewId
+// DELETE /pages/service/:id/reviews/:reviewId
 // ============================================================
 
 export const deleteServiceReview =
@@ -2628,7 +2628,7 @@ export const deleteServiceReview =
   };
   // ============================================================
 // SEARCH SERVICE PAGES
-// GET /api/servicepages/search
+// GET /servicepages/search
 // ============================================================
 
 export const searchServicePages =
@@ -2904,7 +2904,7 @@ export const searchServicePages =
   };
   // ============================================================
 // ADD SERVICE REVIEW
-// POST /api/pages/service/:id/reviews
+// POST /pages/service/:id/reviews
 // ============================================================
 
 export const addServiceReview = async (req, res) => {
@@ -3022,7 +3022,7 @@ export const addServiceReview = async (req, res) => {
 };
 // ============================================================
 // BULK DELETE SERVICE PAGES
-// DELETE /api/pages/service/bulk-delete
+// DELETE /pages/service/bulk-delete
 // ============================================================
 
 export const bulkDeleteServicePages = async (req, res) => {
@@ -3096,7 +3096,7 @@ export const bulkDeleteServicePages = async (req, res) => {
 };
 // ============================================================
 // GET SERVICE PAGE BY LOCATION
-// GET /api/pages/service/location/:cityId
+// GET /pages/service/location/:cityId
 // ============================================================
 
 export const getServicePageByLocation = async (req, res) => {
@@ -3145,7 +3145,7 @@ export const getServicePageByLocation = async (req, res) => {
 
 // ============================================================
 // UPDATE SERVICE PAGE STATUS
-// PATCH /api/pages/service/:id/status
+// PATCH /pages/service/:id/status
 // ============================================================
 
 export const updateServicePageStatus = async (req, res) => {
@@ -3224,7 +3224,7 @@ export const updateServicePageStatus = async (req, res) => {
 
 // ============================================================
 // GET SERVICE VENDOR BY SLUG
-// GET /api/pages/service/vendor/:vendorSlug
+// GET /pages/service/vendor/:vendorSlug
 // ============================================================
 
 export const getServiceVendorBySlug = async (req, res) => {
@@ -3304,7 +3304,7 @@ export const getServiceVendorBySlug = async (req, res) => {
 
 // ============================================================
 // GET SERVICE PAGE STATS
-// GET /api/pages/service/stats
+// GET /pages/service/stats
 // ============================================================
 
 export const getServicePageStats = async (req, res) => {
@@ -3370,7 +3370,7 @@ export const getServicePageStats = async (req, res) => {
 
 // ============================================================
 // UPDATE SERVICE REVIEW
-// PUT /api/pages/service/:id/reviews/:reviewId
+// PUT /pages/service/:id/reviews/:reviewId
 // ============================================================
 
 export const updateServiceReview = async (req, res) => {
@@ -3474,7 +3474,7 @@ export const updateServiceReview = async (req, res) => {
 
 // ============================================================
 // TOGGLE SERVICE REVIEW DISPLAY
-// PATCH /api/pages/service/:id/reviews/:reviewId/display
+// PATCH /pages/service/:id/reviews/:reviewId/display
 // ============================================================
 
 export const toggleServiceReviewDisplay = async (

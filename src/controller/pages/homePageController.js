@@ -50,7 +50,7 @@ const normalizeRatingSchema = (ratingSchema = {}, defaults = {}) => ({
 
 /**
  * @desc    Create a new homepage
- * @route   POST /api/homepages
+ * @route   POST /homepages
  * @access  Private
  */
 export const createHomePage = async (req, res) => {
@@ -423,7 +423,7 @@ const uploadBase64Image = async (base64String, folder = 'homepage') => {
 
 /**
  * @desc    Get all homepages with pagination and filtering
- * @route   GET /api/homepages
+ * @route   GET /homepages
  * @access  Private
  */
 export const getAllHomePages = async (req, res) => {
@@ -585,7 +585,7 @@ export const getAllHomePages = async (req, res) => {
 
 /**
  * @desc    Get single homepage by ID
- * @route   GET /api/homepages/:id
+ * @route   GET /homepages/:id
  * @access  Private
  */
 export const getHomePageById = async (req, res) => {
@@ -618,7 +618,7 @@ export const getHomePageById = async (req, res) => {
 
 /**
  * @desc    Get homepage by slug URL
- * @route   GET /api/homepages/slug/:slug
+ * @route   GET /homepages/slug/:slug
  * @access  Public
  */
 export const getHomePageBySlug = async (req, res) => {
@@ -659,12 +659,12 @@ export const getHomePageBySlug = async (req, res) => {
 
 /**
  * @desc    Get homepage by location name (from basicInfo.location)
- * @route   GET /api/homepages/location/:location
+ * @route   GET /homepages/location/:location
  * @access  Public
  */
 /**
  * @desc    Get homepage by location (accepts city ID or location name)
- * @route   GET /api/homepages/location/:location
+ * @route   GET /homepages/location/:location
  * @access  Public
  */
 export const getHomePageByLocation = async (req, res) => {
@@ -880,7 +880,7 @@ export const getHomePageByLocation = async (req, res) => {
 
 /**
  * @desc    Update homepage by ID
- * @route   PUT /api/homepages/:id
+ * @route   PUT /homepages/:id
  * @access  Private
  */
 export const updateHomePage = async (req, res) => {
@@ -1396,7 +1396,7 @@ export const updateHomePage = async (req, res) => {
 
 /**
  * @desc    Update homepage status
- * @route   PATCH /api/homepages/:id/status
+ * @route   PATCH /homepages/:id/status
  * @access  Private
  */
 export const updateHomePageStatus = async (req, res) => {
@@ -1441,7 +1441,7 @@ export const updateHomePageStatus = async (req, res) => {
 
 /**
  * @desc    Delete homepage by ID
- * @route   DELETE /api/homepages/:id
+ * @route   DELETE /homepages/:id
  * @access  Private
  */
 export const deleteHomePage = async (req, res) => {
@@ -1476,19 +1476,19 @@ export const deleteHomePage = async (req, res) => {
 
 /**
  * @desc    Update homepage status
- * @route   PATCH /api/homepages/:id/status
+ * @route   PATCH /homepages/:id/status
  * @access  Private
  */
 
 /**
  * @desc    Delete homepage by ID
- * @route   DELETE /api/homepages/:id
+ * @route   DELETE /homepages/:id
  * @access  Private
  */
 
 /**
  * @desc    Bulk delete homepages
- * @route   DELETE /api/homepages/bulk-delete
+ * @route   DELETE /homepages/bulk-delete
  * @access  Private
  */
 export const bulkDeleteHomePages = async (req, res) => {
@@ -1521,7 +1521,7 @@ export const bulkDeleteHomePages = async (req, res) => {
 
 /**
  * @desc    Add a block to homepage WITH IMAGE UPLOAD
- * @route   POST /api/homepages/:id/blocks
+ * @route   POST /homepages/:id/blocks
  * @access  Private
  */
 
@@ -1579,7 +1579,7 @@ export const addBlock = async (req, res) => {
 
 /**
  * @desc    Update a block in homepage WITH IMAGE UPLOAD
- * @route   PUT /api/homepages/:id/blocks/:blockId
+ * @route   PUT /homepages/:id/blocks/:blockId
  * @access  Private
  */
 export const updateBlock = async (req, res) => {
@@ -1642,7 +1642,7 @@ export const updateBlock = async (req, res) => {
 
 /**
  * @desc    Delete a block from homepage
- * @route   DELETE /api/homepages/:id/blocks/:blockId
+ * @route   DELETE /homepages/:id/blocks/:blockId
  * @access  Private
  */
 export const deleteBlock = async (req, res) => {
@@ -1861,7 +1861,7 @@ export const toggleReviewDisplay = async (req, res) => {
 
 /**
  * @desc    Get homepage statistics
- * @route   GET /api/homepages/stats
+ * @route   GET /homepages/stats
  * @access  Private
  */
 export const getHomePageStats = async (req, res) => {
@@ -1949,7 +1949,7 @@ export const getHomePageStats = async (req, res) => {
 
 /**
  * @desc    Duplicate homepage
- * @route   POST /api/homepages/:id/duplicate
+ * @route   POST /homepages/:id/duplicate
  * @access  Private
  */
 export const duplicateHomePage = async (req, res) => {
@@ -1998,7 +1998,7 @@ export const duplicateHomePage = async (req, res) => {
 
 /**
  * @desc    Get vendor details by vendorSlug from any homepage
- * @route   GET /api/homepages/vendor/:vendorSlug
+ * @route   GET /homepages/vendor/:vendorSlug
  * @access  Public
  */
 export const getVendorBySlug = async (req, res) => {

@@ -95,7 +95,7 @@ router.get(
 /* =========================================================
    PUBLIC VENDOR DETAILS
    Used by:
-   GET /api/vendor/details/:vendorSlug
+   GET /vendor/details/:vendorSlug
 ========================================================= */
 
 router.get(

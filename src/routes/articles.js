@@ -41,7 +41,7 @@ const upload = multer({
 ========================================================= */
 
 /*
- * GET /api/articles/public
+ * GET /articles/public
  */
 router.get(
   "/public",
@@ -57,7 +57,7 @@ router.get(
  *
  * otherwise "by-subservice" can be interpreted as an ID.
  *
- * GET /api/articles/by-subservice/:subServiceId
+ * GET /articles/by-subservice/:subServiceId
  */
 router.get(
   "/by-subservice/:subServiceId",
@@ -65,7 +65,7 @@ router.get(
 );
 
 /*
- * GET /api/articles/public/:id
+ * GET /articles/public/:id
  */
 router.get(
   "/public/:id",
@@ -77,7 +77,7 @@ router.get(
 ========================================================= */
 
 /*
- * POST /api/articles/:id/view
+ * POST /articles/:id/view
  */
 router.post(
   "/:id/view",
@@ -89,7 +89,7 @@ router.post(
 ========================================================= */
 
 /*
- * GET /api/articles/count
+ * GET /articles/count
  */
 router.get(
   "/count",
@@ -97,7 +97,7 @@ router.get(
 );
 
 /*
- * GET /api/articles/count/published
+ * GET /articles/count/published
  */
 router.get(
   "/count/published",
@@ -105,7 +105,7 @@ router.get(
 );
 
 /*
- * GET /api/articles/count/pending
+ * GET /articles/count/pending
  */
 router.get(
   "/count/pending",
@@ -113,7 +113,7 @@ router.get(
 );
 
 /*
- * GET /api/articles/views/total
+ * GET /articles/views/total
  */
 router.get(
   "/views/total",
@@ -121,7 +121,7 @@ router.get(
 );
 
 /*
- * GET /api/articles
+ * GET /articles
  */
 router.get(
   "/",
@@ -129,7 +129,7 @@ router.get(
 );
 
 /*
- * GET /api/articles/:id
+ * GET /articles/:id
  */
 router.get(
   "/:id",
@@ -137,7 +137,7 @@ router.get(
 );
 
 /*
- * POST /api/articles
+ * POST /articles
  *
  * Supports:
  * - title
@@ -158,7 +158,7 @@ router.post(
 );
 
 /*
- * PUT /api/articles/:id
+ * PUT /articles/:id
  */
 router.put(
   "/:id",
@@ -167,7 +167,7 @@ router.put(
 );
 
 /*
- * DELETE /api/articles/:id
+ * DELETE /articles/:id
  */
 router.delete(
   "/:id",

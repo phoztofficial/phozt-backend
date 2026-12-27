@@ -113,7 +113,7 @@ export const getPublicSubServices = async (req, res) => {
  * basicInfo.status === "Published" — draft stubs (e.g. from the
  * bulk-import script) won't be publicly visible until published.
  *
- * @route   GET /api/navigation/subservice-by-slug/:slugUrl
+ * @route   GET /navigation/subservice-by-slug/:slugUrl
  * @access  Public
  */
 export const getSubServiceBySlug = async (req, res) => {

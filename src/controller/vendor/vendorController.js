@@ -685,7 +685,7 @@ export const resetVendorViewCount = async (req, res) => {
 
 // ======================================================
 // PUBLIC VENDOR DETAILS
-// GET /api/vendor/details/:vendorSlug
+// GET /vendor/details/:vendorSlug
 // ======================================================
 
 export const getVendorDetails = async (req, res) => {

@@ -241,7 +241,7 @@ app.use(
 
       /*
        * Other API routes
-       */
+       */ 
       else if (
         req.path.startsWith("/") &&
         req.path !== "/"
